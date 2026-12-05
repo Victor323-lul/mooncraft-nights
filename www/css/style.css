@@ -636,3 +636,19 @@ body.editing-controls #btnPlaceUse {
   z-index: 62;
 }
 body.editing-controls .mj-powers-bar { padding: 4px; border-radius: 99px; background: rgba(56, 189, 248, 0.16); }
+
+/* ===== OVERLAY 2D (NOMBRES 3D Y DAÑO), MIRA DINÁMICA Y AJUSTES ===== */
+#overlay2d {
+  position: fixed; inset: 0; width: 100%; height: 100%;
+  pointer-events: none; z-index: 8;
+}
+#crosshair.crosshair-block { color: #4ade80; text-shadow: 0 0 8px #22c55e; }
+#crosshair.crosshair-enemy { color: #f87171; text-shadow: 0 0 10px #ef4444; transform: translate(-50%, -50%) scale(1.28); }
+.opt-body { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+.opt-row { display: flex; flex-direction: column; gap: 6px; font-weight: 800; font-size: 13px; color: #e2e8f0; }
+.opt-row input[type="range"] { width: 100%; accent-color: #38bdf8; }
+body.hide-touch #joystickZone,
+body.hide-touch .mj-powers-bar,
+body.hide-touch .action-cluster {
+  display: none !important;
+}

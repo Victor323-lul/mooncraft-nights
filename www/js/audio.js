@@ -8,6 +8,9 @@ class SoundEngine {
     this.isNight = false;
     this.isDancing = false;
     this.synthMusicEnabled = true; // Se pausa si el usuario reproduce YouTube o un MP3 propio
+    this.musicVol = 0.85;
+    this.sfxVol = 0.90;
+    this._inMusic = false;
     this.trackIndex = 0;
     this.tracks = [
       { id: 'billie', name: 'Billie Jean (Sin Internet)', tag: '🕺 Pop-Funk 80s', bpm: 118 },
@@ -61,8 +64,20 @@ class SoundEngine {
     return this.setTrack(this.trackIndex + 1);
   }
 
+  setMusicVol(v) {
+    this.musicVol = Math.max(0, Math.min(1, Number(v)));
+    if (window.ytMusic && ytMusic.localAudio) ytMusic.localAudio.volume = this.musicVol;
+  }
+
+  setSfxVol(v) {
+    this.sfxVol = Math.max(0, Math.min(1, Number(v)));
+  }
+
   playTone(freq, type, duration, vol = 0.14, slideTo = null, delay = 0) {
     if (!this.enabled || !freq) return;
+    const scale = this._inMusic ? this.musicVol : this.sfxVol;
+    if (scale <= 0.005) return;
+    vol *= scale;
     if (!this.ctx) this.init();
     if (!this.ctx) return;
     const now = this.ctx.currentTime + delay;
@@ -82,6 +97,9 @@ class SoundEngine {
 
   playKick(vol = 0.24) {
     if (!this.enabled || !this.ctx) return;
+    const scale = this._inMusic ? this.musicVol : this.sfxVol;
+    if (scale <= 0.005) return;
+    vol *= scale;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
@@ -98,6 +116,9 @@ class SoundEngine {
 
   playNoise(duration, vol = 0.10, filterFreq = 1400) {
     if (!this.enabled) return;
+    const scale = this._inMusic ? this.musicVol : this.sfxVol;
+    if (scale <= 0.005) return;
+    vol *= scale;
     if (!this.ctx) this.init();
     if (!this.ctx) return;
     const bufferSize = Math.floor(this.ctx.sampleRate * duration);
@@ -176,6 +197,8 @@ class SoundEngine {
 
     this.musicTimer = setInterval(() => {
       if (!this.enabled || !this.synthMusicEnabled || !this.ctx || this.ctx.state !== 'running') return;
+      this._inMusic = true;
+      try {
       const p = patterns[tr.id] || patterns.billie;
       const s = this.step;
       const barStep = s % 16;
@@ -203,6 +226,7 @@ class SoundEngine {
       }
 
       this.step++;
+      } finally { this._inMusic = false; }
     }, stepMs);
   }
 

@@ -148,11 +148,12 @@ class Handler(SimpleHTTPRequestHandler):
                 dim = str(data.get('dim') or 'overworld')
                 MP_PLAYERS[uid] = {
                     'id': uid,
-                    'username': str(data.get('username', uid))[:16],
+                    'username': str(data.get('username', uid))[:24],
                     'x': float(data.get('x', 0)), 'y': float(data.get('y', 27)), 'z': float(data.get('z', 0)),
                     'yaw': float(data.get('yaw', 0)),
                     'skin': data.get('skin') or 'skin_steve_mj',
                     'hat': data.get('hat'), 'glove': data.get('glove'), 'held': data.get('held'),
+                    'vehicle': data.get('vehicle'), 'emote': data.get('emote'),
                     'dancing': bool(data.get('dancing')), 'moving': bool(data.get('moving')),
                     'dim': dim, 'ts': now
                 }

@@ -186,6 +186,9 @@
       this.ctrlLayout = this.loadControlsLayout();
       this.applyControlsLayout();
       this.bindControlsEditorDrag();
+      this.dmgTexts = [];
+      this.opts = this.loadOpts();
+      this.applyOpts();
     }
 
     stat(key, amount = 1) {
@@ -622,8 +625,9 @@
 
       window.addEventListener('mousemove', (e) => {
         if (!this.running || this.paused || !this.pointerLocked) return;
-        this.player.yaw -= e.movementX * 0.0026;
-        this.player.pitch = Math.max(-1.42, Math.min(1.42, this.player.pitch - e.movementY * 0.0026));
+        const s = (this.opts && this.opts.camSens ? this.opts.camSens / 100 : 1);
+        this.player.yaw -= e.movementX * 0.0026 * s;
+        this.player.pitch = Math.max(-1.42, Math.min(1.42, this.player.pitch - e.movementY * 0.0026 * s));
       });
 
       window.addEventListener('wheel', (e) => {
@@ -650,8 +654,9 @@
             const dy = t.clientY - this.lookTouch.ly;
             this.lookTouch.lx = t.clientX;
             this.lookTouch.ly = t.clientY;
-            this.player.yaw -= dx * 0.0055;
-            this.player.pitch = Math.max(-1.42, Math.min(1.42, this.player.pitch - dy * 0.0055));
+            const s = (this.opts && this.opts.camSens ? this.opts.camSens / 100 : 1);
+            this.player.yaw -= dx * 0.0055 * s;
+            this.player.pitch = Math.max(-1.42, Math.min(1.42, this.player.pitch - dy * 0.0055 * s));
           }
         }
       }, { passive: true });
@@ -1663,6 +1668,8 @@
         hat: this.player.equippedHat,
         glove: this.player.equippedGlove,
         held: this.getSelectedItemId(),
+        vehicle: this.player.vehicle || null,
+        emote: this.player.emote || null,
         dancing: this.player.danceTimer > 0,
         moving: !!this.player.moving,
         dim: this.world.dimension,
@@ -2090,6 +2097,13 @@
       if (e.dead) return;
       e.hp -= dmg;
       e.hurtTimer = 0.22;
+      if (this.dmgTexts) {
+        this.dmgTexts.push({
+          x: e.x + (Math.random() - 0.5) * 0.4, y: e.y + 2.0, z: e.z,
+          text: dmg >= 45 ? `🔥 -${Math.round(dmg)}!` : `-${Math.round(dmg)}`,
+          crit: dmg >= 45, life: 0.95
+        });
+      }
       sound.sfxHitEnemy();
       if (this.enchants.has('fire')) this.spawnParticles(e.x, e.y + 1.2, e.z, [1, 0.35, 0.08], 10);
       else this.spawnParticles(e.x, e.y + 1.2, e.z, [1, 0.85, 0.2], 8);
@@ -2325,13 +2339,18 @@
 
       // Movimiento y física 3D estilo Minecraft
       if (this.actJoy && this.actJoy.active) {
-        if (Math.abs(this.actJoy.dx) > 0.08) this.player.yaw -= this.actJoy.dx * 2.5 * dt;
-        if (Math.abs(this.actJoy.dy) > 0.08) this.player.pitch = Math.max(-1.42, Math.min(1.42, this.player.pitch - this.actJoy.dy * 1.75 * dt));
+        const s = (this.opts && this.opts.camSens ? this.opts.camSens / 100 : 1);
+        if (Math.abs(this.actJoy.dx) > 0.08) this.player.yaw -= this.actJoy.dx * 2.5 * s * dt;
+        if (Math.abs(this.actJoy.dy) > 0.08) this.player.pitch = Math.max(-1.42, Math.min(1.42, this.player.pitch - this.actJoy.dy * 1.75 * s * dt));
         this.actJoy.fireCd -= dt;
         if (this.actJoy.fireCd <= 0) {
           this.actJoy.fireCd = 0.26;
           this.primaryAction();
         }
+      }
+      if (this.dmgTexts && this.dmgTexts.length) {
+        for (const d of this.dmgTexts) { d.y += 1.4 * dt; d.life -= dt; }
+        this.dmgTexts = this.dmgTexts.filter(d => d.life > 0);
       }
       this.updatePlayerPhysics(dt, st);
 
@@ -3118,14 +3137,18 @@
         for (const fw of this.fireworks) {
           r.addBox(fw.x, fw.y, fw.z, 0.18, 0.55, 0.18, fw.color, 0, 1, true, 1);
         }
-        // Otros jugadores online en tiempo real en 3D!
+        // Otros jugadores online en tiempo real en 3D (con vehículos y emotes)!
         if (window.drawPlayer3D) {
           for (const rp of this.remotePlayers) {
             drawPlayer3D(r, {
               x: rp.x, y: rp.y, z: rp.z, yaw: rp.yaw,
               equippedSkin: rp.skin, equippedHat: rp.hat, equippedGlove: rp.glove,
+              vehicle: rp.vehicle || null, emote: rp.emote || null,
               danceTimer: rp.dancing ? 1 : 0, moving: rp.moving, attackCd: 0
             }, this.time, sLight, rp.held);
+            if (rp.vehicle && window.drawVehicle3D) {
+              drawVehicle3D(r, rp.vehicle, rp.x, rp.y, rp.z, rp.yaw, sLight);
+            }
           }
         }
         // Gotas de lluvia 3D cayendo durante lluvia/tormenta
@@ -3148,6 +3171,172 @@
         }
       });
       this.renderMinimap();
+      this.renderOverlay2D();
+    }
+
+    // ---- AJUSTES (VOLUMEN, SENSIBILIDAD, CONTROLES PC), OVERLAY 3D Y MAPA GRANDE ----
+    loadOpts() {
+      try {
+        const raw = localStorage.getItem('mooncraft_opts');
+        if (raw) return Object.assign({ musicVol: 85, sfxVol: 90, camSens: 100, touchMode: 'show' }, JSON.parse(raw));
+      } catch (e) {}
+      return { musicVol: 85, sfxVol: 90, camSens: 100, touchMode: 'show' };
+    }
+
+    setOpt(key, val) {
+      if (key === 'touchMode') this.opts.touchMode = val;
+      else this.opts[key] = parseInt(val, 10) || 0;
+      localStorage.setItem('mooncraft_opts', JSON.stringify(this.opts));
+      this.applyOpts();
+    }
+
+    applyOpts() {
+      const o = this.opts || { musicVol: 85, sfxVol: 90, camSens: 100, touchMode: 'show' };
+      if (window.sound && sound.setMusicVol) {
+        sound.setMusicVol(o.musicVol / 100);
+        sound.setSfxVol(o.sfxVol / 100);
+      }
+      const isTouchDev = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+      const hideTouch = o.touchMode === 'hide' || (o.touchMode === 'auto' && !isTouchDev);
+      document.body.classList.toggle('hide-touch', hideTouch);
+
+      const lm = document.getElementById('lblVolMusic'); if (lm) lm.textContent = `${o.musicVol}%`;
+      const ls = document.getElementById('lblVolSfx'); if (ls) ls.textContent = `${o.sfxVol}%`;
+      const lc = document.getElementById('lblCamSens'); if (lc) lc.textContent = `${(o.camSens / 100).toFixed(1)}x`;
+      const im = document.getElementById('inpVolMusic'); if (im) im.value = String(o.musicVol);
+      const isx = document.getElementById('inpVolSfx'); if (isx) isx.value = String(o.sfxVol);
+      const ic = document.getElementById('inpCamSens'); if (ic) ic.value = String(o.camSens);
+      const ba = document.getElementById('btnTouchAuto'); if (ba) ba.classList.toggle('active', o.touchMode === 'auto');
+      const bs = document.getElementById('btnTouchShow'); if (bs) bs.classList.toggle('active', o.touchMode === 'show');
+      const bh = document.getElementById('btnTouchHide'); if (bh) bh.classList.toggle('active', o.touchMode === 'hide');
+    }
+
+    project3D(wx, wy, wz) {
+      const m = this.renderer && this.renderer.lastVP;
+      if (!m) return null;
+      const cx = m[0] * wx + m[4] * wy + m[8] * wz + m[12];
+      const cy = m[1] * wx + m[5] * wy + m[9] * wz + m[13];
+      const cw = m[3] * wx + m[7] * wy + m[11] * wz + m[15];
+      if (cw <= 0.15) return null;
+      return [
+        (cx / cw * 0.5 + 0.5) * window.innerWidth,
+        (-cy / cw * 0.5 + 0.5) * window.innerHeight
+      ];
+    }
+
+    renderOverlay2D() {
+      // 1. Mira dinámica según a qué apuntas (enemigo = rojo, bloque = verde)
+      const ch = document.getElementById('crosshair');
+      if (ch) {
+        const isEnemy = !!(this.targetEntity && this.targetEntity.kind === 'enemy');
+        ch.classList.toggle('crosshair-enemy', isEnemy);
+        ch.classList.toggle('crosshair-block', !isEnemy && !!this.targetHit);
+      }
+
+      // 2. Nombres flotantes 3D (Multijugador + MJ Aliado) + Números de Daño flotantes
+      const c = document.getElementById('overlay2d');
+      if (!c) return;
+      const w = window.innerWidth, h = window.innerHeight;
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, w, h);
+      if (!this.running || this.selfieMode) return;
+
+      const drawTag = (wx, wy, wz, label, bg, fg) => {
+        const pt = this.project3D(wx, wy, wz);
+        if (!pt || pt[0] < -80 || pt[0] > w + 80 || pt[1] < -30 || pt[1] > h + 30) return;
+        ctx.font = 'bold 12px system-ui, sans-serif';
+        const tw = ctx.measureText(label).width + 14;
+        ctx.fillStyle = bg;
+        ctx.beginPath();
+        ctx.roundRect(pt[0] - tw / 2, pt[1] - 11, tw, 20, 8);
+        ctx.fill();
+        ctx.fillStyle = fg;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, pt[0], pt[1] - 1);
+      };
+
+      for (const rp of this.remotePlayers) {
+        drawTag(rp.x, rp.y + 2.35, rp.z, rp.username || 'Jugador', 'rgba(15, 23, 42, 0.82)', '#38bdf8');
+      }
+      if (this.mjAlly) {
+        drawTag(this.mjAlly.x, this.mjAlly.y + 2.35, this.mjAlly.z, '🕺 MJ Guardaespaldas', 'rgba(88, 28, 135, 0.82)', '#f5d0fe');
+      }
+      for (const d of (this.dmgTexts || [])) {
+        const pt = this.project3D(d.x, d.y, d.z);
+        if (!pt) continue;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, d.life * 1.4));
+        ctx.font = d.crit ? '900 18px system-ui, sans-serif' : '800 15px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+        ctx.strokeText(d.text, pt[0], pt[1]);
+        ctx.fillStyle = d.crit ? '#facc15' : '#ff6b6b';
+        ctx.fillText(d.text, pt[0], pt[1]);
+        ctx.restore();
+      }
+    }
+
+    renderBigMap() {
+      const c = document.getElementById('bigMapCanvas');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      const W = c.width, H = c.height, cx = W / 2, cy = H / 2, scale = 3.2;
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(0, 0, W, H);
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.16)';
+      for (let x = 0; x < W; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+      for (let y = 0; y < H; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+      const pt = (wx, wz) => [cx + (wx - this.player.x) * scale, cy + (wz - this.player.z) * scale];
+      const mark = (wx, wz, col, lbl) => {
+        const [mx, my] = pt(wx, wz);
+        ctx.fillStyle = col;
+        ctx.fillRect(mx - 8, my - 8, 16, 16);
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(lbl, mx, my - 12);
+      };
+      mark(0, 0, '#a855f7', '🕺 Plaza MJ');
+      mark(0, -20, '#f97316', '🍕 Pizzería');
+      if (this.bedSpawn) mark(this.bedSpawn.x, this.bedSpawn.z, '#22c55e', '🛏️ Mi Cama');
+
+      ctx.fillStyle = '#ef4444';
+      for (const e of this.enemies) {
+        const [ex, ez] = pt(e.x, e.z);
+        ctx.beginPath(); ctx.arc(ex, ez, 4, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = '#38bdf8';
+      for (const rp of this.remotePlayers) {
+        const [rx, rz] = pt(rp.x, rp.z);
+        ctx.beginPath(); ctx.arc(rx, rz, 5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(cx, cy, 5.5, 0, Math.PI * 2); ctx.fill();
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('TÚ', cx, cy + 16);
+    }
+
+    teleportTo(dest) {
+      if (this.world.dimension !== 'overworld') this.enterPortal();
+      if (dest === 'plaza') {
+        this.player.x = 0.5; this.player.y = 27.2; this.player.z = 2.5;
+        this.toast('✨ Teletransportado a la Plaza Billie Jean');
+      } else if (dest === 'pizzeria') {
+        this.player.x = 0.5; this.player.y = 27.2; this.player.z = -13.5;
+        this.toast('🍕 Teletransportado a Freddy Fazbear\'s Pizza');
+      } else if (dest === 'bed') {
+        if (!this.bedSpawn) return this.toast('🛏️ Primero coloca y duerme en una Cama para guardar tu casa');
+        this.player.x = this.bedSpawn.x; this.player.y = this.bedSpawn.y + 0.5; this.player.z = this.bedSpawn.z;
+        this.toast('🛏️ Teletransportado a tu Cama / Casa');
+      }
+      this.player.vy = 0;
+      sound.sfxMoonwalk();
+      this.closeModals();
     }
 
     // ---- HUD, HOTBAR, MOCHILA, TIENDA ROBLOX Y CRAFTEO ----
@@ -3287,6 +3476,8 @@
         if (modalId === 'enchantModal') this.renderEnchantUI();
         if (modalId === 'tradeModal') this.renderTradeUI();
         if (modalId === 'achievementsModal') this.renderAchievementsUI();
+        if (modalId === 'worldMapModal') this.renderBigMap();
+        if (modalId === 'optionsModal') this.applyOpts();
       } else {
         this.paused = false;
       }

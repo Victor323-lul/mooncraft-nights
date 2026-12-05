@@ -8,6 +8,7 @@
 </head>
 <body>
   <canvas id="gameCanvas"></canvas>
+  <canvas id="overlay2d"></canvas>
 
   <!-- PANTALLA DE TÍTULO + PERFILES -->
   <div id="titleScreen">
@@ -205,8 +206,8 @@
     <div id="jumpscareFlash" class="hidden"></div>
     <div id="nightVisionOverlay" class="night-vision-overlay hidden"></div>
 
-    <!-- Minimapa / Radar 3D en vivo -->
-    <div id="minimapWrap" class="minimap-wrap" title="Minimapa Radar (clic para ocultar/mostrar)" onclick="game.toggleMinimap()">
+    <!-- Minimapa / Radar 3D en vivo (clic abre Mapa Grande y Teletransporte) -->
+    <div id="minimapWrap" class="minimap-wrap" title="Abrir Mapa Grande y Teletransporte" onclick="game.toggleModal('worldMapModal')">
       <canvas id="minimapCanvas" width="116" height="116"></canvas>
       <span class="minimap-n">N</span>
     </div>
@@ -349,6 +350,7 @@
         <button class="qm-tile" onclick="game.toggleCamera(); game.closeModals()"><span>📷</span><b>Cambiar Cámara</b><small>1ra / 3ra (V)</small></button>
         <button class="qm-tile" id="btnCreative" onclick="game.toggleCreative(); game.closeModals()"><span>🕊️</span><b>Modo Creativo</b><small>Vuelo y TNT (G)</small></button>
         <button class="qm-tile" id="btnWeather" onclick="game.cycleWeather(); game.closeModals()"><span>🌧️</span><b>Cambiar Clima</b><small>Sol / Lluvia / Tormenta</small></button>
+        <button class="qm-tile" onclick="game.toggleModal('optionsModal')"><span>⚙️</span><b>Ajustes</b><small>Volumen y Cámara</small></button>
         <button class="qm-tile" onclick="game.startControlsEditor()"><span>🎮</span><b>Editar Controles</b><small>Mover y tamaño</small></button>
         <button class="qm-tile" id="btnQuality" onclick="game.cycleQuality(); game.closeModals()"><span>⚡</span><b>Calidad Gráfica</b><small>Bajo / Medio / Alto</small></button>
         <button class="qm-tile" id="btnSound" onclick="const on=sound.toggle(); this.querySelector('span').textContent=on?'🔊':'🔇';"><span>🔊</span><b>Audio y Música</b><small>Activar / Silenciar</small></button>
@@ -608,6 +610,63 @@
         <button class="close-btn" onclick="game.closeModals()">✕</button>
       </div>
       <div id="achGrid" class="missions-grid"></div>
+    </div>
+  </div>
+
+  <!-- AJUSTES: VOLUMEN MÚSICA/EFECTOS, SENSIBILIDAD Y CONTROLES PC -->
+  <div id="optionsModal" class="game-modal hidden">
+    <div class="modal-box quick-menu-box" style="max-width:460px">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">⚙️ Ajustes de Juego</div>
+          <div class="modal-sub">Volumen independiente, sensibilidad de cámara y controles en PC</div>
+        </div>
+        <button class="close-btn" onclick="game.closeModals()">✕</button>
+      </div>
+      <div class="opt-body">
+        <label class="opt-row">
+          <span>🎵 Volumen de Música <b id="lblVolMusic">85%</b></span>
+          <input id="inpVolMusic" type="range" min="0" max="100" value="85" oninput="game.setOpt('musicVol', this.value)">
+        </label>
+        <label class="opt-row">
+          <span>🔊 Volumen de Efectos <b id="lblVolSfx">90%</b></span>
+          <input id="inpVolSfx" type="range" min="0" max="100" value="90" oninput="game.setOpt('sfxVol', this.value)">
+        </label>
+        <label class="opt-row">
+          <span>🎯 Sensibilidad de Cámara <b id="lblCamSens">1.0x</b></span>
+          <input id="inpCamSens" type="range" min="40" max="220" value="100" oninput="game.setOpt('camSens', this.value)">
+        </label>
+        <div class="opt-row">
+          <span>📱 Controles Táctiles en Pantalla</span>
+          <div class="play-mode-switch" style="grid-template-columns:1fr 1fr 1fr">
+            <button type="button" class="mode-opt" id="btnTouchAuto" onclick="game.setOpt('touchMode','auto')">Auto (PC oculto)</button>
+            <button type="button" class="mode-opt active" id="btnTouchShow" onclick="game.setOpt('touchMode','show')">Siempre</button>
+            <button type="button" class="mode-opt" id="btnTouchHide" onclick="game.setOpt('touchMode','hide')">Ocultar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAPA GRANDE EXPANDIBLE + TELETRANSPORTE RÁPIDO -->
+  <div id="worldMapModal" class="game-modal hidden">
+    <div class="modal-box" style="max-width:480px;width:94vw">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">🗺️ Mapa del Mundo & Teletransporte</div>
+          <div class="modal-sub">Viaja al instante a los puntos clave del mundo 3D</div>
+        </div>
+        <button class="close-btn" onclick="game.closeModals()">✕</button>
+      </div>
+      <div class="rhythm-body">
+        <canvas id="bigMapCanvas" width="380" height="240" style="width:100%;max-width:380px;border-radius:14px;border:2px solid #38bdf8;background:#090d16"></canvas>
+        <div class="qm-grid" style="width:100%;grid-template-columns:1fr 1fr">
+          <button class="qm-tile" onclick="game.teleportTo('plaza')"><span>🕺</span><b>Plaza Billie Jean</b><small>Centro (0, 2)</small></button>
+          <button class="qm-tile danger" onclick="game.teleportTo('pizzeria')"><span>🍕</span><b>Pizzería Fazbear</b><small>Norte (0, -13)</small></button>
+          <button class="qm-tile accent" onclick="game.teleportTo('bed')"><span>🛏️</span><b>Mi Cama / Casa</b><small>Punto de guardado</small></button>
+          <button class="qm-tile" onclick="game.goToObby(); game.closeModals()"><span>🏁</span><b>Parkour Obby</b><small>Reto del cielo</small></button>
+        </div>
+      </div>
     </div>
   </div>
 

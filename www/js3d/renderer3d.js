@@ -532,6 +532,7 @@
       const proj = mat4Perspective(fovRad, aspect, 0.25, 130);
       const viewObj = mat4View(cam.x, cam.y, cam.z, cam.yaw, cam.pitch);
       const vp = mat4Mul(proj, viewObj.mat);
+      this.lastVP = vp;
 
       gl.clearColor(skyHoriz[0], skyHoriz[1], skyHoriz[2], 1.0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
