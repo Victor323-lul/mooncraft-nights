@@ -2488,7 +2488,7 @@
       const collides = (x, y, z) => {
         for (const ox of [-r, r]) {
           for (const oz of [-r, r]) {
-            for (const oy of [0.05, 0.9, h]) {
+            for (const oy of [0.001, 0.9, h]) {
               if (this.world.isSolid(x + ox, y + oy, z + oz)) return true;
             }
           }
@@ -2497,14 +2497,14 @@
       };
 
       const nx = this.player.x + mx * dt;
-      if (!collides(nx, this.player.y, this.player.z)) this.player.x = nx;
+      if (!collides(nx, this.player.y + 0.04, this.player.z)) this.player.x = nx;
       else if (this.player.onGround && !collides(nx, this.player.y + 1.05, this.player.z)) {
         // Auto-salto suave al subir 1 bloque (comodísimo en celular!)
         this.player.y += 1.02; this.player.x = nx;
       }
 
       const nz = this.player.z + mz * dt;
-      if (!collides(this.player.x, this.player.y, nz)) this.player.z = nz;
+      if (!collides(this.player.x, this.player.y + 0.04, nz)) this.player.z = nz;
       else if (this.player.onGround && !collides(this.player.x, this.player.y + 1.05, nz)) {
         this.player.y += 1.02; this.player.z = nz;
       }
@@ -2514,8 +2514,8 @@
         this.player.y = ny;
         this.player.onGround = false;
       } else {
-        if (this.player.vy < 0) {
-          this.player.y = Math.floor(ny) + 1.001;
+        if (this.player.vy <= 0) {
+          this.player.y = Math.floor(ny) + 1.0005;
           this.player.onGround = true;
         }
         this.player.vy = 0;
@@ -3129,7 +3129,16 @@
         const [dx, dy, dz] = this.getLookDir();
         const maxBack = (this.player.vehicle === 'mooncar' || this.player.riding) ? 5.2 : 4.2;
         const extraUp = this.player.riding ? 0.95 : (this.player.vehicle === 'mooncar' ? 0.65 : 0.45);
-        [cx, cy, cz, camDist] = this.resolveCameraPos(ex, ey, ez, ex - dx * maxBack, ey + extraUp - dy * maxBack, ez - dz * maxBack);
+        const [rx, ry, rz, targetDist] = this.resolveCameraPos(ex, ey, ez, ex - dx * maxBack, ey + extraUp - dy * maxBack, ez - dz * maxBack);
+        if (this.smoothCamDist === undefined) this.smoothCamDist = targetDist;
+        // Acercar al instante si hay muro, pero alejar suavemente para evitar tirones/parpadeo de cámara
+        if (targetDist < this.smoothCamDist) this.smoothCamDist = targetDist;
+        else this.smoothCamDist += (targetDist - this.smoothCamDist) * 0.18;
+        const ratio = targetDist > 0.01 ? (this.smoothCamDist / targetDist) : 0;
+        cx = ex + (rx - ex) * ratio;
+        cy = ey + (ry - ey) * ratio;
+        cz = ez + (rz - ez) * ratio;
+        camDist = this.smoothCamDist;
       } else {
         // Primera persona: pequeño empuje si el jugador está pegado a un muro
         [cx, cy, cz] = this.resolveCameraPos(this.player.x, ey, this.player.z, ex, ey, ez);
