@@ -710,5 +710,30 @@ body.hide-touch .action-cluster {
 
 /* Override final para móviles: Minimapa junto a la barra superior sin tapar NINGÚN botón */
 @media (max-width: 900px), (max-height: 520px) {
-  .minimap-wrap { top: 8px; left: 176px; width: 66px; height: 66px; }
+  .minimap-wrap { top: calc(8px + env(safe-area-inset-top)); left: calc(176px + env(safe-area-inset-left)); width: 66px; height: 66px; }
+}
+
+/* Adaptación automática a pantallas con notch (safe-area) y modales fluidos */
+.hud-top-left { top: calc(10px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); }
+.hud-top-right { top: calc(10px + env(safe-area-inset-top)); right: calc(12px + env(safe-area-inset-right)); }
+.hud-top-center { top: calc(10px + env(safe-area-inset-top)); }
+.hotbar-wrap { bottom: calc(8px + env(safe-area-inset-bottom)); max-width: 96vw; }
+.modal-box { max-width: min(560px, 95vw); max-height: 90dvh; }
+
+/* Adaptación automática para CELULAR VERTICAL (Portrait) y pantallas angostas */
+@media (orientation: portrait) and (max-width: 720px) {
+  .hud-top-left { transform: scale(0.76); transform-origin: top left; }
+  .hud-top-right { transform: scale(0.76); transform-origin: top right; }
+  .hud-top-center { top: calc(74px + env(safe-area-inset-top)); transform: translateX(-50%) scale(0.86); }
+  .minimap-wrap { top: calc(128px + env(safe-area-inset-top)); left: auto; right: calc(10px + env(safe-area-inset-right)); width: 72px; height: 72px; }
+  #joystickZone { left: calc(12px + env(safe-area-inset-left)); bottom: calc(96px + env(safe-area-inset-bottom)); width: 96px; height: 96px; }
+  .mj-powers-bar { left: calc(12px + env(safe-area-inset-left)); bottom: calc(202px + env(safe-area-inset-bottom)); gap: 5px; }
+  .mj-powers-bar .act-btn.mj-btn { width: 42px; height: 42px; font-size: 14px; }
+  .action-cluster { right: calc(12px + env(safe-area-inset-right)); bottom: calc(96px + env(safe-area-inset-bottom)); width: 148px; height: 148px; }
+  .act-btn.main { width: 84px; height: 84px; }
+  .act-btn.jmp { right: 8px; bottom: 92px; width: 52px; height: 52px; }
+  .act-btn.use { right: 92px; bottom: 8px; width: 50px; height: 50px; }
+  .hotbar-slot { width: clamp(32px, 10.5vw, 44px); height: clamp(32px, 10.5vw, 44px); }
+  .xp-row { width: min(320px, 90vw); }
+  .qm-tabs { grid-template-columns: repeat(2, 1fr); }
 }

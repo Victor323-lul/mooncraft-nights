@@ -192,6 +192,12 @@
       this.nightmareMode = false;
       this.opts = this.loadOpts();
       this.applyOpts();
+      const onResize = () => {
+        if (this.renderer) this.renderer.resize();
+        this.applyControlsLayout();
+      };
+      window.addEventListener('resize', onResize);
+      window.addEventListener('orientationchange', () => setTimeout(onResize, 120));
     }
 
     stat(key, amount = 1) {
