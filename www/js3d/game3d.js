@@ -707,8 +707,8 @@
       const bindBtn = (id, downFn, upFn) => {
         const el = document.getElementById(id);
         if (!el) return;
-        el.addEventListener('touchstart', (e) => { e.preventDefault(); sound.init(); downFn(); }, { passive: false });
-        el.addEventListener('mousedown', (e) => { e.preventDefault(); sound.init(); downFn(); });
+        el.addEventListener('touchstart', (e) => { e.preventDefault(); e.stopPropagation(); sound.init(); downFn(); }, { passive: false });
+        el.addEventListener('mousedown', (e) => { e.preventDefault(); e.stopPropagation(); sound.init(); downFn(); });
         if (upFn) {
           el.addEventListener('touchend', upFn);
           el.addEventListener('touchcancel', upFn);
@@ -739,7 +739,7 @@
       };
       if (actEl) {
         actEl.addEventListener('touchstart', (e) => {
-          e.preventDefault(); sound.init();
+          e.preventDefault(); e.stopPropagation(); sound.init();
           const t = e.changedTouches[0];
           const rect = actEl.getBoundingClientRect();
           this.actJoy.active = true;
@@ -762,7 +762,7 @@
         });
         actEl.addEventListener('touchcancel', endActJoy);
         actEl.addEventListener('mousedown', (e) => {
-          e.preventDefault(); sound.init();
+          e.preventDefault(); e.stopPropagation(); sound.init();
           const rect = actEl.getBoundingClientRect();
           this.actJoy.active = true;
           this.actJoy.id = 'mouse';
