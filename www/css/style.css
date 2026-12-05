@@ -268,7 +268,16 @@ html, body {
 }
 .act-btn:active { transform: scale(0.9); }
 .act-btn small { font-size: 8.5px; font-weight: 700; margin-top: 1px; }
-.act-btn.main { width: 80px; height: 80px; right: 0; bottom: 0; background: linear-gradient(135deg, #ef4444, #b91c1c); font-size: 32px; }
+.act-btn.main { width: 86px; height: 86px; right: -3px; bottom: -3px; background: rgba(239, 68, 68, 0.24); border: 2px solid rgba(248, 113, 113, 0.72); touch-action: none; }
+.act-btn.main:active { transform: none; }
+#actionKnob {
+  width: 54px; height: 54px; border-radius: 50%;
+  background: linear-gradient(135deg, #ef4444, #b91c1c);
+  border: 2px solid rgba(255,255,255,0.55);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px; pointer-events: none;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+}
 .act-btn.small { width: 56px; height: 56px; }
 .act-btn.jmp { right: 158px; bottom: 0; background: linear-gradient(135deg, #22c55e, #15803d); }
 .act-btn.use { right: 90px; bottom: 0; background: linear-gradient(135deg, #3b82f6, #1d4ed8); }

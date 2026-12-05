@@ -177,6 +177,7 @@
       this.pointerLocked = false;
       this.breakHeld = false;
       this.joy = { active: false, id: null, sx: 0, sy: 0, dx: 0, dy: 0 };
+      this.actJoy = { active: false, id: null, sx: 0, sy: 0, dx: 0, dy: 0, fireCd: 0 };
       this.lookTouch = { active: false, id: null, lx: 0, ly: 0 };
 
       this.bindInputs();
@@ -703,7 +704,71 @@
           el.addEventListener('mouseup', upFn);
         }
       };
-      bindBtn('btnActionMain', () => { this.breakHeld = true; this.primaryAction(); }, () => { this.breakHeld = false; });
+      // Joystick derecho de Picar / Atacar + Apuntar 3D
+      const actEl = document.getElementById('btnActionMain');
+      const actKnob = document.getElementById('actionKnob');
+      const actMaxR = 28;
+      const moveActJoy = (cx, cy) => {
+        const dx = cx - this.actJoy.sx, dy = cy - this.actJoy.sy;
+        const d = Math.hypot(dx, dy);
+        const cl = Math.min(actMaxR, d);
+        const ang = Math.atan2(dy, dx);
+        const kx = d > 1 ? Math.cos(ang) * cl : 0;
+        const ky = d > 1 ? Math.sin(ang) * cl : 0;
+        this.actJoy.dx = kx / actMaxR;
+        this.actJoy.dy = ky / actMaxR;
+        if (actKnob) actKnob.style.transform = `translate(${kx}px, ${ky}px)`;
+      };
+      const endActJoy = () => {
+        this.actJoy.active = false;
+        this.actJoy.id = null;
+        this.actJoy.dx = this.actJoy.dy = 0;
+        this.breakHeld = false;
+        if (actKnob) actKnob.style.transform = 'translate(0, 0)';
+      };
+      if (actEl) {
+        actEl.addEventListener('touchstart', (e) => {
+          e.preventDefault(); sound.init();
+          const t = e.changedTouches[0];
+          const rect = actEl.getBoundingClientRect();
+          this.actJoy.active = true;
+          this.actJoy.id = t.identifier;
+          this.actJoy.sx = rect.left + rect.width / 2;
+          this.actJoy.sy = rect.top + rect.height / 2;
+          this.actJoy.fireCd = 0.24;
+          this.breakHeld = true;
+          this.primaryAction();
+          moveActJoy(t.clientX, t.clientY);
+        }, { passive: false });
+        actEl.addEventListener('touchmove', (e) => {
+          e.preventDefault();
+          for (const t of e.changedTouches) {
+            if (t.identifier === this.actJoy.id) moveActJoy(t.clientX, t.clientY);
+          }
+        }, { passive: false });
+        actEl.addEventListener('touchend', (e) => {
+          for (const t of e.changedTouches) if (t.identifier === this.actJoy.id) endActJoy();
+        });
+        actEl.addEventListener('touchcancel', endActJoy);
+        actEl.addEventListener('mousedown', (e) => {
+          e.preventDefault(); sound.init();
+          const rect = actEl.getBoundingClientRect();
+          this.actJoy.active = true;
+          this.actJoy.id = 'mouse';
+          this.actJoy.sx = rect.left + rect.width / 2;
+          this.actJoy.sy = rect.top + rect.height / 2;
+          this.actJoy.fireCd = 0.24;
+          this.breakHeld = true;
+          this.primaryAction();
+          moveActJoy(e.clientX, e.clientY);
+        });
+        window.addEventListener('mousemove', (e) => {
+          if (this.actJoy.active && this.actJoy.id === 'mouse') moveActJoy(e.clientX, e.clientY);
+        });
+        window.addEventListener('mouseup', () => {
+          if (this.actJoy.active && this.actJoy.id === 'mouse') endActJoy();
+        });
+      }
       bindBtn('btnPlaceUse', () => this.secondaryAction());
       bindBtn('btnJump', () => { this.keys['Space'] = true; }, () => { this.keys['Space'] = false; });
       bindBtn('btnMoonwalk', () => this.triggerMoonwalk());
@@ -2153,6 +2218,15 @@
       this.world.updateChunksAround(this.player.x, this.player.z, this.viewRadius, 2);
 
       // Movimiento y física 3D estilo Minecraft
+      if (this.actJoy && this.actJoy.active) {
+        if (Math.abs(this.actJoy.dx) > 0.08) this.player.yaw -= this.actJoy.dx * 2.5 * dt;
+        if (Math.abs(this.actJoy.dy) > 0.08) this.player.pitch = Math.max(-1.42, Math.min(1.42, this.player.pitch - this.actJoy.dy * 1.75 * dt));
+        this.actJoy.fireCd -= dt;
+        if (this.actJoy.fireCd <= 0) {
+          this.actJoy.fireCd = 0.26;
+          this.primaryAction();
+        }
+      }
       this.updatePlayerPhysics(dt, st);
 
       // Raycast a bloques y entidades
