@@ -186,11 +186,17 @@
 
       const host = document.getElementById('ytDockFrame');
       if (host) {
-        const originParam = (location.protocol === 'http:' || location.protocol === 'https:')
-          ? '&origin=' + encodeURIComponent(location.origin)
-          : '';
-        const src = `https://www.youtube.com/embed/${videoId}?autoplay=1&loop=1&playlist=${videoId}&rel=0&playsinline=1${originParam}`;
-        host.innerHTML = `<iframe src="${src}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen frameborder="0"></iframe>`;
+        let src;
+        if (location.protocol === 'file:') {
+          // En el APK Android (file://), YouTube bloquea embeds sin Referer HTTPS:
+          // usamos el puente HTTPS de nuestro servidor Render para reproducir sin Error 153!
+          const srv = (window.profileDB && profileDB.getServerUrl()) || 'https://mooncraft-nights.onrender.com';
+          src = `${srv.replace(/\/+$/, '')}/yt?v=${encodeURIComponent(videoId)}`;
+        } else {
+          const originParam = '&origin=' + encodeURIComponent(location.origin);
+          src = `https://www.youtube.com/embed/${videoId}?autoplay=1&loop=1&playlist=${videoId}&rel=0&playsinline=1&modestbranding=1${originParam}`;
+        }
+        host.innerHTML = `<iframe src="${src}" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen frameborder="0"></iframe>`;
       }
       this.updateDock('▶ ' + label + ' (YouTube)', true);
       this.renderUI();

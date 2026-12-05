@@ -112,6 +112,28 @@ class Handler(SimpleHTTPRequestHandler):
         url = urlparse(self.path)
         if url.path == '/api/ping':
             return self.send_json({'ok': True, 'name': 'MoonCraft Nights Server'})
+        if url.path == '/yt':
+            vid = (parse_qs(url.query).get('v') or [''])[0].strip()
+            if not vid or len(vid) != 11:
+                self.send_response(400)
+                self.end_headers()
+                return
+            html = (
+                '<!DOCTYPE html><html><head><meta charset="utf-8">'
+                '<meta name="viewport" content="width=device-width,initial-scale=1">'
+                '<style>html,body,iframe{margin:0;padding:0;width:100%;height:100%;border:0;background:#000;overflow:hidden}</style>'
+                '</head><body>'
+                f'<iframe src="https://www.youtube.com/embed/{vid}?autoplay=1&loop=1&playlist={vid}&rel=0&playsinline=1&modestbranding=1" '
+                'referrerpolicy="strict-origin-when-cross-origin" '
+                'allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>'
+                '</body></html>'
+            ).encode('utf-8')
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/html; charset=utf-8')
+            self.send_header('Content-Length', str(len(html)))
+            self.end_headers()
+            self.wfile.write(html)
+            return
         if url.path == '/api/music':
             mdir = os.path.join(WWW, 'music')
             exts = ('.mp3', '.ogg', '.wav', '.m4a', '.aac', '.flac')
