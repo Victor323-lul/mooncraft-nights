@@ -321,50 +321,64 @@
     </div>
   </div>
 
-  <!-- MENÚ RÁPIDO / PAUSA Y HERRAMIENTAS -->
+  <!-- MENÚ RÁPIDO / PAUSA Y HERRAMIENTAS (ORGANIZADO EN PESTAÑAS UX) -->
   <div id="quickMenuModal" class="game-modal hidden">
     <div class="modal-box quick-menu-box">
       <div class="modal-head">
         <div>
           <div class="modal-title">☰ Menú de Juego</div>
-          <div class="modal-sub">Herramientas, cámara, clima y guardado <span id="syncBadge" class="sync-badge">💽</span></div>
+          <div class="modal-sub">Elige una categoría para encontrar todo al instante <span id="syncBadge" class="sync-badge">💽</span></div>
         </div>
         <button class="close-btn" onclick="game.closeModals()">✕</button>
       </div>
-      <div class="qm-grid">
+      <div class="qm-tabs">
+        <button class="qm-tab active" data-qmtab="adv" onclick="game.setQmTab('adv')">🕹️ Aventura</button>
+        <button class="qm-tab" data-qmtab="fun" onclick="game.setQmTab('fun')">🕺 Diversión</button>
+        <button class="qm-tab" data-qmtab="fnaf" onclick="game.setQmTab('fnaf')">⚔️ Combate</button>
+        <button class="qm-tab" data-qmtab="sys" onclick="game.setQmTab('sys')">⚙️ Sistema</button>
+      </div>
+      <div class="qm-grid" data-qmpane="adv">
         <button class="qm-tile" onclick="game.toggleModal('bagModal')"><span>🎒</span><b>Mochila</b><small>Tecla I</small></button>
         <button class="qm-tile" onclick="game.toggleModal('enchantModal')"><span>✨</span><b>Encantar</b><small>Usa tu XP</small></button>
-        <button class="qm-tile" onclick="game.startConcert(); game.closeModals()"><span>🎤</span><b>Concierto MJ</b><small>Oleadas x3 M$</small></button>
-        <button class="qm-tile" onclick="game.openRhythmGame()"><span>🎹</span><b>Modo Ritmo</b><small>Flechas y Combos</small></button>
         <button class="qm-tile" onclick="game.toggleNeonCar(); game.closeModals()"><span>🚗</span><b>Auto Neón</b><small>M$ 250 / Turbo</small></button>
         <button class="qm-tile" onclick="game.toggleJetpack(); game.closeModals()"><span>🚀</span><b>Jetpack / Alas</b><small>M$ 300 / Vuela</small></button>
-        <button class="qm-tile" onclick="game.launchFirework(); game.closeModals()"><span>🎆</span><b>Fuegos Artif.</b><small>Cohetes al cielo</small></button>
         <button class="qm-tile" onclick="game.toggleModal('builderModal')"><span>🏠</span><b>Casa 1-Clic</b><small>Constructor Auto</small></button>
-        <button class="qm-tile" onclick="game.toggleModal('morphModal')"><span>🐻</span><b>Sé Animatrónico</b><small>Freddy / Foxy (R)</small></button>
-        <button class="qm-tile" onclick="game.goToObby(); game.closeModals()"><span>🏁</span><b>Parkour Obby</b><small>Premio M$ 400</small></button>
         <button class="qm-tile" onclick="game.castFishingRod(); game.closeModals()"><span>🎣</span><b>Pescar</b><small>Peces y tesoros</small></button>
         <button class="qm-tile" onclick="game.farmAction(); game.closeModals()"><span>🌾</span><b>Granja / Cultivo</b><small>Plantar y cosechar</small></button>
-        <button class="qm-tile danger" id="btnNightmare" onclick="game.toggleNightmareMode(); game.closeModals()"><span>💀</span><b>Modo Pesadilla</b><small>FNAF x3 MoonBux</small></button>
+        <button class="qm-tile" onclick="game.goToObby(); game.closeModals()"><span>🏁</span><b>Parkour Obby</b><small>Premio M$ 400</small></button>
+      </div>
+      <div class="qm-grid hidden" data-qmpane="fun">
         <button class="qm-tile" onclick="game.toggleModal('emoteModal')"><span>🕺</span><b>Emotes 3D</b><small>Smooth / Sentarse</small></button>
-        <button class="qm-tile accent" onclick="game.toggleModal('achievementsModal')"><span>🏆</span><b>Logros</b><small>Trofeos y M$</small></button>
-        <button class="qm-tile" onclick="game.toggleMinimap(); game.closeModals()"><span>🗺️</span><b>Minimapa</b><small>Radar en vivo</small></button>
+        <button class="qm-tile" onclick="game.openRhythmGame()"><span>🎹</span><b>Modo Ritmo</b><small>Flechas y Combos</small></button>
+        <button class="qm-tile" onclick="game.startConcert(); game.closeModals()"><span>🎤</span><b>Concierto MJ</b><small>Oleadas x3 M$</small></button>
+        <button class="qm-tile" onclick="game.toggleMJAlly(); game.closeModals()"><span>🕶️</span><b>MJ Aliado</b><small>M$ 220 / Aliado</small></button>
         <button class="qm-tile" onclick="game.toggleModal('luckyModal')"><span>🎰</span><b>Ruleta Suerte</b><small>Premios Roblox</small></button>
-        <button class="qm-tile" onclick="game.toggleMJAlly(); game.closeModals()"><span>🕺</span><b>MJ Aliado</b><small>M$ 220 / Aliado</small></button>
+        <button class="qm-tile" onclick="game.launchFirework(); game.closeModals()"><span>🎆</span><b>Fuegos Artif.</b><small>Cohetes al cielo</small></button>
         <button class="qm-tile" onclick="game.toggleSelfieMode(); game.closeModals()"><span>📸</span><b>Modo Selfie</b><small>Foto 3D frontal</small></button>
+        <button class="qm-tile accent" onclick="game.toggleModal('achievementsModal')"><span>🏆</span><b>Logros</b><small>Trofeos y M$</small></button>
         <button class="qm-tile" onclick="game.toggleModal('clanModal')"><span>🏷️</span><b>Mi Clan</b><small>Etiqueta [MJ]</small></button>
+      </div>
+      <div class="qm-grid hidden" data-qmpane="fnaf">
+        <button class="qm-tile" onclick="game.toggleModal('morphModal')"><span>🐻</span><b>Sé Animatrónico</b><small>Freddy / Foxy (R)</small></button>
+        <button class="qm-tile danger" id="btnNightmare" onclick="game.toggleNightmareMode(); game.closeModals()"><span>💀</span><b>Modo Pesadilla</b><small>FNAF x3 MoonBux</small></button>
         <button class="qm-tile danger" onclick="game.spawnMechaDragon(); game.closeModals()"><span>🐉</span><b>Mecha-Dragón</b><small>Jefe del Cielo</small></button>
         <button class="qm-tile" onclick="game.toggleModal('fnafCamModal')"><span>📹</span><b>Cámaras FNAF</b><small>Tecla N</small></button>
         <button class="qm-tile" id="btnToggleMp" onclick="game.setPlayMode(game.multiplayerEnabled ? 'solo' : 'multi'); game.closeModals()"><span>🌐</span><b>Multijugador</b><small>Activo (clic: Solitario)</small></button>
         <button class="qm-tile" onclick="game.toggleModal('chatModal')"><span>💬</span><b>Chat Online</b><small>Tecla T</small></button>
+      </div>
+      <div class="qm-grid hidden" data-qmpane="sys">
+        <button class="qm-tile accent" onclick="game.toggleModal('optionsModal')"><span>⚙️</span><b>Ajustes</b><small>Volumen y Cámara</small></button>
+        <button class="qm-tile" onclick="game.startControlsEditor()"><span>🎮</span><b>Editar Controles</b><small>Mover y tamaño</small></button>
         <button class="qm-tile" onclick="game.toggleCamera(); game.closeModals()"><span>📷</span><b>Cambiar Cámara</b><small>1ra / 3ra (V)</small></button>
         <button class="qm-tile" id="btnCreative" onclick="game.toggleCreative(); game.closeModals()"><span>🕊️</span><b>Modo Creativo</b><small>Vuelo y TNT (G)</small></button>
+        <button class="qm-tile" onclick="game.toggleMinimap(); game.closeModals()"><span>🗺️</span><b>Minimapa</b><small>Ocultar / Mostrar</small></button>
         <button class="qm-tile" id="btnWeather" onclick="game.cycleWeather(); game.closeModals()"><span>🌧️</span><b>Cambiar Clima</b><small>Sol / Lluvia / Tormenta</small></button>
-        <button class="qm-tile" onclick="game.toggleModal('optionsModal')"><span>⚙️</span><b>Ajustes</b><small>Volumen y Cámara</small></button>
-        <button class="qm-tile" onclick="game.startControlsEditor()"><span>🎮</span><b>Editar Controles</b><small>Mover y tamaño</small></button>
         <button class="qm-tile" id="btnQuality" onclick="game.cycleQuality(); game.closeModals()"><span>⚡</span><b>Calidad Gráfica</b><small>Bajo / Medio / Alto</small></button>
         <button class="qm-tile" id="btnSound" onclick="const on=sound.toggle(); this.querySelector('span').textContent=on?'🔊':'🔇';"><span>🔊</span><b>Audio y Música</b><small>Activar / Silenciar</small></button>
-        <button class="qm-tile accent" onclick="game.saveGame(); game.closeModals()"><span>💾</span><b>Guardar Partida</b><small>Local + Servidor</small></button>
-        <button class="qm-tile danger" onclick="game.exitToMenu()"><span>🏠</span><b>Menú de Perfiles</b><small>Guardar y salir</small></button>
+      </div>
+      <div class="qm-footer">
+        <button class="mc-btn green" onclick="game.saveGame(); game.closeModals()">💾 Guardar Partida</button>
+        <button class="mc-btn" style="background:linear-gradient(135deg,#dc2626,#991b1b)" onclick="game.exitToMenu()">🏠 Menú de Perfiles</button>
       </div>
     </div>
   </div>

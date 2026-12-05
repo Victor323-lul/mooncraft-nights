@@ -652,3 +652,50 @@ body.hide-touch .mj-powers-bar,
 body.hide-touch .action-cluster {
   display: none !important;
 }
+
+/* ===== PULIDO UI/UX PRO: PESTAÑAS MENÚ RÁPIDO, ANIMACIONES Y GLASSMORPHISM ===== */
+@keyframes modalPop {
+  from { opacity: 0; transform: scale(0.94) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+.game-modal:not(.hidden) .modal-box {
+  animation: modalPop 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.qm-tabs {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+  padding: 10px 14px 4px; background: rgba(15, 23, 42, 0.55);
+}
+.qm-tab {
+  border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 11px;
+  padding: 8px 6px; background: rgba(30, 41, 59, 0.72); color: #cbd5e1;
+  font-weight: 800; font-size: 12px; cursor: pointer; transition: all 0.15s;
+}
+.qm-tab:hover { background: rgba(51, 65, 85, 0.9); color: #fff; }
+.qm-tab.active {
+  background: linear-gradient(135deg, #0ea5e9, #6366f1);
+  border-color: rgba(186, 230, 253, 0.8); color: #fff;
+  box-shadow: 0 4px 14px rgba(56, 189, 248, 0.35);
+}
+.qm-footer {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  padding: 10px 14px 14px; border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(15, 23, 42, 0.65);
+}
+.qm-tile {
+  transition: transform 0.12s ease, box-shadow 0.15s ease, border-color 0.15s ease !important;
+}
+.qm-tile:hover {
+  transform: translateY(-2px);
+  border-color: rgba(56, 189, 248, 0.65);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.38);
+}
+.qm-tile:active { transform: scale(0.95); }
+.hotbar-slot.active {
+  transform: translateY(-3px) scale(1.06);
+  box-shadow: 0 0 16px rgba(250, 204, 21, 0.55), inset 0 0 8px rgba(255, 255, 255, 0.25);
+}
+.modal-box ::-webkit-scrollbar { width: 6px; height: 6px; }
+.modal-box ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 99px; }
+.modal-box ::-webkit-scrollbar-track { background: transparent; }

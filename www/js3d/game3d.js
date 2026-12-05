@@ -1606,6 +1606,11 @@
       window.addEventListener('mouseup', endDrag, { capture: true });
     }
 
+    setQmTab(tab) {
+      document.querySelectorAll('.qm-tab').forEach(b => b.classList.toggle('active', b.dataset.qmtab === tab));
+      document.querySelectorAll('[data-qmpane]').forEach(p => p.classList.toggle('hidden', p.dataset.qmpane !== tab));
+    }
+
     setPlayMode(mode) {
       this.multiplayerEnabled = (mode === 'multi');
       localStorage.setItem('mooncraft_mp_mode', this.multiplayerEnabled ? 'multi' : 'solo');
