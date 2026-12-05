@@ -299,15 +299,26 @@ html, body {
 .act-btn.hh { background: linear-gradient(135deg, #eab308, #b45309); }
 .act-btn.dn { background: linear-gradient(135deg, #0ea5e9, #0369a1); }
 
-@media (max-width: 900px), (max-height: 500px) {
-  #joystickZone { left: 16px; bottom: 78px; width: 104px; height: 104px; }
-  .mj-powers-bar { left: 14px; bottom: 192px; gap: 6px; }
-  .mj-powers-bar .act-btn.mj-btn { width: 46px; height: 46px; font-size: 16px; }
-  .action-cluster { right: 16px; bottom: 78px; width: 164px; height: 164px; }
-  .act-btn.main { width: 92px; height: 92px; }
-  #actionKnob { width: 50px; height: 50px; font-size: 22px; }
-  .act-btn.jmp { right: 12px; bottom: 102px; width: 56px; height: 56px; }
-  .act-btn.use { right: 102px; bottom: 12px; width: 54px; height: 54px; }
+@media (max-width: 900px), (max-height: 520px) {
+  .hud-top-left { transform: scale(0.80); transform-origin: top left; }
+  .hud-top-center { transform: translateX(-50%) scale(0.82); transform-origin: top center; }
+  .hud-top-right { transform: scale(0.82); transform-origin: top right; }
+  /* Minimapa compacto junto a la barra de vida (nunca tapa los controles táctiles!) */
+  .minimap-wrap { top: 8px; left: 176px; width: 66px; height: 66px; }
+  #joystickZone { left: 14px; bottom: 52px; width: 92px; height: 92px; }
+  #joystickKnob { width: 42px; height: 42px; }
+  .mj-powers-bar { left: 14px; bottom: 154px; gap: 6px; }
+  .mj-powers-bar .act-btn.mj-btn { width: 44px; height: 44px; font-size: 15px; }
+  .mj-powers-bar .act-btn small { font-size: 7px; }
+  .action-cluster { right: 14px; bottom: 52px; width: 150px; height: 150px; transform: none; }
+  .act-btn.main { width: 84px; height: 84px; }
+  #actionKnob { width: 46px; height: 46px; font-size: 20px; }
+  .act-btn.jmp { right: 10px; bottom: 92px; width: 52px; height: 52px; font-size: 17px; }
+  .act-btn.use { right: 92px; bottom: 10px; width: 50px; height: 50px; font-size: 17px; }
+  .hotbar-wrap { bottom: 6px; }
+  .hotbar-slot { width: 36px; height: 36px; }
+  #selectedItemName { font-size: 10.5px; margin-bottom: 2px; }
+  .xp-row { margin-bottom: 3px; width: min(280px, 55vw); }
 }
 
 /* Hotbar estilo Minecraft Moderno */
@@ -494,14 +505,11 @@ html, body {
 .lb-table td { padding: 9px 8px; border-bottom: 1px solid #e2e8f0; }
 .lb-table tr.me td { background: #dcfce7; font-weight: 700; }
 
-/* Responsive para celulares en horizontal */
-@media (max-height: 480px) {
-  .hud-top-left { transform: scale(0.84); transform-origin: top left; }
-  .hud-top-center { transform: translateX(-50%) scale(0.86); transform-origin: top center; }
-  .hud-top-right { transform: scale(0.86); transform-origin: top right; }
-  #joystickZone { bottom: 68px; width: 108px; height: 108px; }
-  .action-cluster { bottom: 64px; transform: scale(0.84); transform-origin: bottom right; }
-  .hotbar-slot { width: 40px; height: 40px; }
+/* Responsive extra compacto para pantallas muy bajitas (<400px) */
+@media (max-height: 390px) {
+  #joystickZone { bottom: 42px; width: 84px; height: 84px; }
+  .mj-powers-bar { bottom: 134px; }
+  .action-cluster { bottom: 42px; }
 }
 
 /* ===== BARRA DE XP MINECRAFT ===== */
@@ -699,3 +707,8 @@ body.hide-touch .action-cluster {
 .modal-box ::-webkit-scrollbar { width: 6px; height: 6px; }
 .modal-box ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 99px; }
 .modal-box ::-webkit-scrollbar-track { background: transparent; }
+
+/* Override final para móviles: Minimapa junto a la barra superior sin tapar NINGÚN botón */
+@media (max-width: 900px), (max-height: 520px) {
+  .minimap-wrap { top: 8px; left: 176px; width: 66px; height: 66px; }
+}
