@@ -3019,29 +3019,52 @@
       this.toast(`💀 ¡Jumpscare! Reapareciste en ${this.bedSpawn ? 'tu cama' : 'Plaza Billie Jean'} (-M$${lost})`);
     }
 
+    // Colisión 3D estricta de cámara con margen de seguridad (0.28m) para que NUNCA atraviese muros, techos ni pisos
+    resolveCameraPos(ox, oy, oz, tx, ty, tz) {
+      const dx = tx - ox, dy = ty - oy, dz = tz - oz;
+      const dist = Math.hypot(dx, dy, dz);
+      if (dist < 0.01) return [ox, oy, oz, 0];
+      const pad = 0.28;
+      const blocked = (x, y, z) => {
+        for (const px of [-pad, pad]) {
+          for (const py of [-pad, pad]) {
+            for (const pz of [-pad, pad]) {
+              if (this.world.isSolid(x + px, y + py, z + pz)) return true;
+            }
+          }
+        }
+        return false;
+      };
+      const steps = Math.max(4, Math.ceil(dist / 0.08));
+      let lx = ox, ly = oy, lz = oz, lastD = 0;
+      for (let i = 1; i <= steps; i++) {
+        const f = i / steps;
+        const nx = ox + dx * f, ny = oy + dy * f, nz = oz + dz * f;
+        if (blocked(nx, ny, nz)) break;
+        lx = nx; ly = ny; lz = nz; lastD = dist * f;
+      }
+      return [lx, ly, lz, lastD];
+    }
+
     // ---- RENDERIZADO 3D ----
     render() {
       const [ex, ey, ez] = this.getEyePos();
-      let cx = ex, cy = ey, cz = ez;
+      let cx = ex, cy = ey, cz = ez, camDist = 0;
       let camYaw = this.player.yaw, camPitch = this.player.pitch;
       if (this.selfieMode) {
-        // Cámara frontal mirando de frente a tu avatar para tomarte selfies 3D!
+        // Cámara frontal mirando de frente a tu avatar sin atravesar bloques
         const sy = Math.sin(this.player.yaw), cyw = Math.cos(this.player.yaw);
-        cx = this.player.x - sy * 3.4;
-        cy = this.player.y + 1.65;
-        cz = this.player.z - cyw * 3.4;
+        [cx, cy, cz, camDist] = this.resolveCameraPos(ex, ey, ez, this.player.x - sy * 3.4, this.player.y + 1.65, this.player.z - cyw * 3.4);
         camYaw = this.player.yaw + Math.PI;
         camPitch = -0.08;
       } else if (this.thirdPerson) {
         const [dx, dy, dz] = this.getLookDir();
         const maxBack = (this.player.vehicle === 'mooncar' || this.player.riding) ? 5.2 : 4.2;
         const extraUp = this.player.riding ? 0.95 : (this.player.vehicle === 'mooncar' ? 0.65 : 0.45);
-        // Evitar que la cámara atraviese muros detrás del jugador
-        const hitBack = this.world.raycast(ex, ey + 0.3, ez, -dx, -dy, -dz, maxBack);
-        const dist = hitBack ? Math.max(0.8, hitBack.dist - 0.35) : maxBack;
-        cx = ex - dx * dist;
-        cy = ey + extraUp - dy * dist;
-        cz = ez - dz * dist;
+        [cx, cy, cz, camDist] = this.resolveCameraPos(ex, ey, ez, ex - dx * maxBack, ey + extraUp - dy * maxBack, ez - dz * maxBack);
+      } else {
+        // Primera persona: pequeño empuje si el jugador está pegado a un muro
+        [cx, cy, cz] = this.resolveCameraPos(this.player.x, ey, this.player.z, ex, ey, ez);
       }
       const underwater = this.world.isWater(cx, cy, cz);
 
@@ -3077,8 +3100,9 @@
             r.addBox(this.targetHit.x + 0.5, this.targetHit.y + 0.5, this.targetHit.z + 0.5, 1.02, 1.02, 1.02, [0.05, 0.05, 0.05], 0, this.mineRatio * 0.62, true, 1);
           }
         }
-        if (this.thirdPerson && window.drawPlayer3D) drawPlayer3D(r, this.player, this.time, sLight, this.getSelectedItemId());
-        if (this.thirdPerson && this.jetpackOn && this.player.vehicle !== 'mooncar') {
+        const showPlayerBody = this.thirdPerson && camDist > 0.65;
+        if (showPlayerBody && window.drawPlayer3D) drawPlayer3D(r, this.player, this.time, sLight, this.getSelectedItemId());
+        if (showPlayerBody && this.jetpackOn && this.player.vehicle !== 'mooncar') {
           // Jetpack y Alas Élitros 3D en la espalda del jugador (ajustadas si va a caballo o a pie)
           const syJ = Math.sin(this.player.yaw), cyJ = Math.cos(this.player.yaw);
           const seatOff = this.player.riding ? 0.88 : (this.player.vehicle === 'boat' ? -0.16 : 0);
