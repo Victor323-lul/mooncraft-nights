@@ -182,6 +182,10 @@
 
       this.bindInputs();
       this.updatePlayModeUI();
+      this.editingControls = false;
+      this.ctrlLayout = this.loadControlsLayout();
+      this.applyControlsLayout();
+      this.bindControlsEditorDrag();
     }
 
     stat(key, amount = 1) {
@@ -1489,6 +1493,109 @@
         if (Math.hypot(e.x - tx, e.z - tz) < 7.5) this.damageEnemy(e, 140);
       }
       this.toast('💥 ¡BOOM! ¡TNT Musical detonada!');
+    }
+
+    // ---- EDITOR VISUAL DE CONTROLES TÁCTILES ----
+    getEditableControls() {
+      return [
+        ['joy', document.getElementById('joystickZone')],
+        ['mj', document.querySelector('.mj-powers-bar')],
+        ['act', document.getElementById('btnActionMain')],
+        ['jmp', document.getElementById('btnJump')],
+        ['use', document.getElementById('btnPlaceUse')]
+      ].filter(([, el]) => !!el);
+    }
+
+    loadControlsLayout() {
+      try {
+        const raw = localStorage.getItem('mooncraft_ctrl_layout');
+        if (raw) {
+          const obj = JSON.parse(raw);
+          if (obj && typeof obj === 'object') return obj;
+        }
+      } catch (e) {}
+      return { scale: 100, pos: {} };
+    }
+
+    applyControlsLayout() {
+      const sc = Math.max(75, Math.min(135, Number(this.ctrlLayout.scale) || 100)) / 100;
+      const pos = this.ctrlLayout.pos || {};
+      for (const [key, el] of this.getEditableControls()) {
+        const p = pos[key] || { x: 0, y: 0 };
+        el.style.transform = `translate(${Math.round(p.x)}px, ${Math.round(p.y)}px) scale(${sc})`;
+      }
+      const inp = document.getElementById('inpCtrlScale');
+      if (inp) inp.value = String(Math.round(sc * 100));
+    }
+
+    startControlsEditor() {
+      this.closeModals();
+      this.editingControls = true;
+      this.paused = true;
+      if (document.pointerLockElement) document.exitPointerLock();
+      document.body.classList.add('editing-controls');
+      const bar = document.getElementById('ctrlEditBar');
+      if (bar) bar.classList.remove('hidden');
+      this.applyControlsLayout();
+    }
+
+    setControlsScale(val) {
+      this.ctrlLayout.scale = Math.max(75, Math.min(135, parseInt(val, 10) || 100));
+      this.applyControlsLayout();
+    }
+
+    resetControlsLayout() {
+      this.ctrlLayout = { scale: 100, pos: {} };
+      localStorage.removeItem('mooncraft_ctrl_layout');
+      this.applyControlsLayout();
+      sound.sfxCoin();
+      this.toast('🔄 Controles restaurados a su posición original');
+    }
+
+    saveControlsLayout() {
+      this.editingControls = false;
+      this.paused = false;
+      document.body.classList.remove('editing-controls');
+      const bar = document.getElementById('ctrlEditBar');
+      if (bar) bar.classList.add('hidden');
+      localStorage.setItem('mooncraft_ctrl_layout', JSON.stringify(this.ctrlLayout));
+      sound.sfxBuy();
+      this.toast('💾 ¡Posición y tamaño de controles guardados!');
+    }
+
+    bindControlsEditorDrag() {
+      let drag = null;
+      const startDrag = (key, clientX, clientY, e) => {
+        if (!this.editingControls) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        if (!this.ctrlLayout.pos) this.ctrlLayout.pos = {};
+        const cur = this.ctrlLayout.pos[key] || { x: 0, y: 0 };
+        drag = { key, sx: clientX, sy: clientY, bx: cur.x, by: cur.y };
+      };
+      for (const [key, el] of this.getEditableControls()) {
+        el.addEventListener('touchstart', (e) => {
+          if (!this.editingControls) return;
+          const t = e.changedTouches[0];
+          startDrag(key, t.clientX, t.clientY, e);
+        }, { capture: true, passive: false });
+        el.addEventListener('mousedown', (e) => startDrag(key, e.clientX, e.clientY, e), { capture: true });
+      }
+      const onMove = (cx, cy, e) => {
+        if (!drag || !this.editingControls) return;
+        e.preventDefault();
+        this.ctrlLayout.pos[drag.key] = { x: drag.bx + (cx - drag.sx), y: drag.by + (cy - drag.sy) };
+        this.applyControlsLayout();
+      };
+      window.addEventListener('touchmove', (e) => {
+        if (drag && this.editingControls) onMove(e.touches[0].clientX, e.touches[0].clientY, e);
+      }, { capture: true, passive: false });
+      window.addEventListener('mousemove', (e) => {
+        if (drag && this.editingControls) onMove(e.clientX, e.clientY, e);
+      }, { capture: true });
+      const endDrag = () => { drag = null; };
+      window.addEventListener('touchend', endDrag, { capture: true });
+      window.addEventListener('mouseup', endDrag, { capture: true });
     }
 
     setPlayMode(mode) {

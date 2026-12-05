@@ -224,6 +224,14 @@
       <button class="mc-btn" style="background:#334155" onclick="game.exitAnimatronicMode()">👤 Volver a Normal</button>
     </div>
 
+    <!-- Barra del Editor de Controles Táctiles -->
+    <div id="ctrlEditBar" class="ctrl-edit-bar hidden">
+      <span>✋ Arrastra los botones y joysticks</span>
+      <label class="ctrl-size-lbl">Tamaño <input id="inpCtrlScale" type="range" min="75" max="135" value="100" oninput="game.setControlsScale(this.value)"></label>
+      <button class="mc-btn gray" onclick="game.resetControlsLayout()">🔄 Restaurar</button>
+      <button class="mc-btn green" onclick="game.saveControlsLayout()">💾 Guardar</button>
+    </div>
+
     <!-- Controles táctiles ergonómicos doble joystick -->
     <div id="joystickZone"><div id="joystickKnob"></div></div>
 
@@ -341,6 +349,7 @@
         <button class="qm-tile" onclick="game.toggleCamera(); game.closeModals()"><span>📷</span><b>Cambiar Cámara</b><small>1ra / 3ra (V)</small></button>
         <button class="qm-tile" id="btnCreative" onclick="game.toggleCreative(); game.closeModals()"><span>🕊️</span><b>Modo Creativo</b><small>Vuelo y TNT (G)</small></button>
         <button class="qm-tile" id="btnWeather" onclick="game.cycleWeather(); game.closeModals()"><span>🌧️</span><b>Cambiar Clima</b><small>Sol / Lluvia / Tormenta</small></button>
+        <button class="qm-tile" onclick="game.startControlsEditor()"><span>🎮</span><b>Editar Controles</b><small>Mover y tamaño</small></button>
         <button class="qm-tile" id="btnQuality" onclick="game.cycleQuality(); game.closeModals()"><span>⚡</span><b>Calidad Gráfica</b><small>Bajo / Medio / Alto</small></button>
         <button class="qm-tile" id="btnSound" onclick="const on=sound.toggle(); this.querySelector('span').textContent=on?'🔊':'🔇';"><span>🔊</span><b>Audio y Música</b><small>Activar / Silenciar</small></button>
         <button class="qm-tile accent" onclick="game.saveGame(); game.closeModals()"><span>💾</span><b>Guardar Partida</b><small>Local + Servidor</small></button>
