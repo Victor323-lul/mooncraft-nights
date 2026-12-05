@@ -554,11 +554,10 @@
     }
 
     startLoop() {
-      if (!this.running) {
-        this.running = true;
-        this.lastTs = performance.now();
-        requestAnimationFrame((ts) => this.loop(ts));
-      }
+      if (this.rafId) { cancelAnimationFrame(this.rafId); this.rafId = null; }
+      this.running = true;
+      this.lastTs = performance.now();
+      this.rafId = requestAnimationFrame((ts) => this.loop(ts));
     }
 
     // ---- CONTROLES PC (Pointer Lock + WASD) + TÁCTIL APK ----
@@ -2086,7 +2085,7 @@
       if (!this.paused) this.update(dt);
       if (this.rhythmGame && this.rhythmGame.active) this.updateRhythmGame(dt);
       this.render();
-      requestAnimationFrame((t) => this.loop(t));
+      this.rafId = requestAnimationFrame((t) => this.loop(t));
     }
 
     update(dt) {

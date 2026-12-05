@@ -279,8 +279,8 @@
   class Renderer3D {
     constructor(canvas) {
       this.canvas = canvas;
-      const gl = canvas.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: false }) ||
-                 canvas.getContext('experimental-webgl', { antialias: true, alpha: false, preserveDrawingBuffer: false });
+      const ctxOpts = { antialias: true, alpha: false, depth: true, powerPreference: 'high-performance', preserveDrawingBuffer: false };
+      const gl = canvas.getContext('webgl', ctxOpts) || canvas.getContext('experimental-webgl', ctxOpts);
       if (!gl) throw new Error('Tu dispositivo no soporta WebGL 3D');
       this.gl = gl;
 
@@ -348,6 +348,7 @@
 
       this.boxBuf = gl.createBuffer();
       this.boxData = [];
+      this.transBoxData = [];
       this.lineBuf = gl.createBuffer();
       this.lineData = [];
 
@@ -414,6 +415,7 @@
 
     beginBoxes() {
       this.boxData.length = 0;
+      this.transBoxData.length = 0;
       this.lineData.length = 0;
     }
 
@@ -421,7 +423,7 @@
     addBox(cx, cy, cz, sx, sy, sz, rgb, yaw = 0, alpha = 1, emissive = false, sunLight = 1) {
       const c = Math.cos(yaw), s = Math.sin(yaw);
       const sd = this.curSunDir, sc = this.curSunCol;
-      const out = this.boxData;
+      const out = (alpha < 0.99) ? this.transBoxData : this.boxData;
       for (let f = 0; f < 6; f++) {
         const fc = CUBE_FACES[f];
         let r, g, b;
@@ -527,7 +529,7 @@
       const fogEnd = env.underwater ? 18 : 66;
       const fovRad = 70 * Math.PI / 180;
       const aspect = this.canvas.width / this.canvas.height;
-      const proj = mat4Perspective(fovRad, aspect, 0.1, 140);
+      const proj = mat4Perspective(fovRad, aspect, 0.25, 130);
       const viewObj = mat4View(cam.x, cam.y, cam.z, cam.yaw, cam.pitch);
       const vp = mat4Mul(proj, viewObj.mat);
 
@@ -627,6 +629,7 @@
       gl.disableVertexAttribArray(this.tLoc.aLight);
       gl.disableVertexAttribArray(this.tLoc.aNorm);
       gl.disableVertexAttribArray(this.tLoc.aUV);
+      gl.disableVertexAttribArray(this.tLoc.aPos);
       gl.useProgram(this.pBox);
       gl.uniformMatrix4fv(this.bLoc.uVP, false, vp);
       gl.uniform3f(this.bLoc.uCam, cam.x, cam.y, cam.z);
@@ -637,6 +640,7 @@
       gl.enableVertexAttribArray(this.bLoc.aPos);
       gl.enableVertexAttribArray(this.bLoc.aCol);
 
+      // Cajas opacas con escritura de profundidad
       if (this.boxData.length) {
         gl.bindBuffer(gl.ARRAY_BUFFER, this.boxBuf);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(this.boxData), gl.DYNAMIC_DRAW);
@@ -653,8 +657,20 @@
         gl.drawArrays(gl.LINES, 0, this.lineData.length / 7);
       }
 
+      // Cajas translúcidas (sombras, nubes, parabrisas, lluvia) SIN escribir profundidad -> cero parpadeo!
+      if (this.transBoxData.length) {
+        gl.depthMask(false);
+        gl.bindBuffer(gl.ARRAY_BUFFER, this.boxBuf);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(this.transBoxData), gl.DYNAMIC_DRAW);
+        gl.vertexAttribPointer(this.bLoc.aPos, 3, gl.FLOAT, false, 28, 0);
+        gl.vertexAttribPointer(this.bLoc.aCol, 4, gl.FLOAT, false, 28, 12);
+        gl.drawArrays(gl.TRIANGLES, 0, this.transBoxData.length / 7);
+        gl.depthMask(true);
+      }
+
       // === 4. AGUA REALISTA CON ONDAS, FRESNEL Y BRILLO SOLAR ===
       gl.disableVertexAttribArray(this.bLoc.aCol);
+      gl.disableVertexAttribArray(this.bLoc.aPos);
       gl.useProgram(this.pTerr);
       gl.enableVertexAttribArray(this.tLoc.aPos);
       gl.enableVertexAttribArray(this.tLoc.aUV);
@@ -663,6 +679,11 @@
       gl.depthMask(false);
       drawPass('wa', false, true, 0.82);
       gl.depthMask(true);
+      // Limpiar TODOS los atributos de vértice al terminar el frame (evita parpadeo al volver a dibujar el cielo)
+      gl.disableVertexAttribArray(this.tLoc.aLight);
+      gl.disableVertexAttribArray(this.tLoc.aNorm);
+      gl.disableVertexAttribArray(this.tLoc.aUV);
+      gl.disableVertexAttribArray(this.tLoc.aPos);
     }
   }
 
