@@ -1,0 +1,4 @@
+build/
+mooncraft.db
+*.keystore
+__pycache__/

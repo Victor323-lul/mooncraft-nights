@@ -1,0 +1,608 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>MoonCraft Nights: FreddyBlox Edition</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- PANTALLA DE TÍTULO + PERFILES -->
+  <div id="titleScreen">
+    <div class="title-box">
+      <h1 class="title-main small">MoonCraft <span>Nights</span></h1>
+      <div class="title-edition">FreddyBlox Edition · v2.0</div>
+      <div id="profileError" class="profile-error"></div>
+
+      <!-- Lista de perfiles -->
+      <div id="viewProfiles" class="pview">
+        <div class="pview-title">👤 Elige tu perfil <span class="server-pill"></span></div>
+        <div id="profileList" class="profile-list"></div>
+        <div class="title-buttons">
+          <button class="mc-btn green" id="btnGoCreate">➕ Crear perfil</button>
+          <button class="mc-btn blue" id="btnGoServerLogin">☁️ Entrar con cuenta del servidor</button>
+          <button class="mc-btn gray" id="btnGoSettings">⚙️ Servidor</button>
+        </div>
+      </div>
+
+      <!-- Crear perfil -->
+      <div id="viewCreate" class="pview hidden">
+        <div class="pview-title">➕ Nuevo perfil</div>
+        <div class="form-grid">
+          <label>Nombre de usuario<input id="inpName" maxlength="16" placeholder="Ej: Victor_MJ" autocomplete="off"></label>
+          <label>PIN (4-8 números)<input id="inpPin" type="password" inputmode="numeric" maxlength="8" placeholder="••••"></label>
+          <label>Repite el PIN<input id="inpPin2" type="password" inputmode="numeric" maxlength="8" placeholder="••••"></label>
+        </div>
+        <div class="pview-sub">Elige tu avatar inicial (¡gratis!)</div>
+        <div id="starterPicker" class="starter-picker"></div>
+        <div class="title-buttons">
+          <button class="mc-btn green" id="btnCreate">✔ Crear y jugar</button>
+          <button class="mc-btn gray" id="btnCreateBack">← Volver</button>
+        </div>
+      </div>
+
+      <!-- PIN -->
+      <div id="viewPin" class="pview hidden">
+        <canvas id="pinAvatar" width="56" height="64"></canvas>
+        <div class="pview-title" id="pinTitle">Perfil</div>
+        <div id="pinDots" class="pin-dots">Escribe tu PIN</div>
+        <div class="pin-pad">
+          <button class="pin-key" data-k="1">1</button><button class="pin-key" data-k="2">2</button><button class="pin-key" data-k="3">3</button>
+          <button class="pin-key" data-k="4">4</button><button class="pin-key" data-k="5">5</button><button class="pin-key" data-k="6">6</button>
+          <button class="pin-key" data-k="7">7</button><button class="pin-key" data-k="8">8</button><button class="pin-key" data-k="9">9</button>
+          <button class="pin-key del" data-k="del">⌫</button><button class="pin-key" data-k="0">0</button><button class="pin-key ok" data-k="ok">✔</button>
+        </div>
+        <button class="mc-btn gray" id="btnPinBack">← Otros perfiles</button>
+      </div>
+
+      <!-- Cuenta del servidor -->
+      <div id="viewServerLogin" class="pview hidden">
+        <div class="pview-title">☁️ Entrar con cuenta del servidor</div>
+        <div class="pview-sub">Descarga a este dispositivo un perfil que creaste en otro celular o PC.</div>
+        <div class="form-grid">
+          <label>Nombre de usuario<input id="inpSrvName" maxlength="16" autocomplete="off"></label>
+          <label>PIN<input id="inpSrvPin" type="password" inputmode="numeric" maxlength="8"></label>
+        </div>
+        <div class="title-buttons">
+          <button class="mc-btn blue" id="btnServerLogin">☁️ Entrar</button>
+          <button class="mc-btn gray" id="btnServerBack">← Volver</button>
+        </div>
+      </div>
+
+      <!-- Configuración del servidor -->
+      <div id="viewSettings" class="pview hidden">
+        <div class="pview-title">⚙️ Servidor de base de datos <span class="server-pill"></span></div>
+        <div class="pview-sub">
+          Sin servidor, los perfiles se guardan solo en este dispositivo (funciona sin internet).<br>
+          Para compartir perfiles y la clasificación entre dispositivos, ejecuta <b>server.py</b> en una PC y escribe aquí la dirección que muestra (ej: <b>192.168.1.5:8765</b>). Déjalo vacío para usar solo el modo local.
+        </div>
+        <div class="form-grid">
+          <label>Dirección del servidor<input id="inpServer" placeholder="192.168.1.5:8765" autocomplete="off"></label>
+        </div>
+        <div id="serverTestMsg" class="pview-sub"></div>
+        <div class="title-buttons">
+          <button class="mc-btn green" id="btnSaveServer">💾 Guardar y probar</button>
+          <button class="mc-btn blue" id="btnTestServer">🔌 Probar</button>
+          <button class="mc-btn gray" id="btnSettingsBack">← Volver</button>
+        </div>
+      </div>
+
+      <!-- Menú del perfil -->
+      <div id="viewMenu" class="pview hidden">
+        <div class="menu-head">
+          <canvas id="menuAvatar" width="56" height="64"></canvas>
+          <div>
+            <div class="pview-title" id="menuName">Jugador</div>
+            <span class="server-pill"></span>
+          </div>
+        </div>
+        <div id="menuStats" class="menu-stats"></div>
+        <div class="title-buttons">
+          <button class="mc-btn green" id="btnMenuContinue">💾 Continuar</button>
+          <button class="mc-btn" id="btnMenuNew">▶ Nuevo mundo</button>
+          <button class="mc-btn gold" id="btnMenuLeaderboard">🏆 Clasificación</button>
+        </div>
+        <div class="title-buttons small-row">
+          <button class="mc-btn gray" id="btnMenuSync">🔄 Sincronizar</button>
+          <button class="mc-btn gray" id="btnMenuSettings">⚙️ Servidor</button>
+          <button class="mc-btn gray" id="btnMenuLogout">👥 Cambiar perfil</button>
+          <button class="mc-btn red" id="btnMenuDelete">🗑️ Borrar</button>
+        </div>
+        <div class="title-controls">
+          <b>PC:</b> Clic en pantalla para mirar · WASD mover · Espacio saltar · Clic izq. romper/atacar · Clic der. poner/domar/usar · 1-8 barra · Shift Moonwalk · Q Hee-Hee · E Bailar · B Tienda · C Crafteo · I Mochila<br>
+          <b>Celular:</b> Joystick izquierdo + arrastra la pantalla para mirar + botones derechos
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CLASIFICACIÓN -->
+  <div id="leaderboardModal" class="game-modal hidden" style="z-index:60">
+    <div class="modal-box shop-box">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">🏆 Clasificación</div>
+          <div class="modal-sub">Puntos = noches×100 + animatrónicos×10 + Golden Freddy×60 + MoonBux/10 + bloques/5</div>
+        </div>
+        <button class="close-btn" id="btnLbClose">✕</button>
+      </div>
+      <div class="shop-tabs">
+        <button class="shop-tab-btn" id="btnLbLocal">💽 Este dispositivo</button>
+        <button class="shop-tab-btn" id="btnLbServer">☁️ Servidor (todos)</button>
+      </div>
+      <div class="lb-wrap">
+        <table class="lb-table">
+          <thead><tr><th>#</th><th>Jugador</th><th>🌙 Noches</th><th>🤖 Derrotados</th><th>👑 Jefes</th><th>Puntos</th></tr></thead>
+          <tbody id="lbBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- HUD 3D ESTILO MINECRAFT -->
+  <div id="hudLayer" class="hidden">
+    <div id="vignette"></div>
+    <div id="heldItem"></div>
+    <div id="crosshair">+</div>
+    <div id="mineBarWrap" class="hidden"><div id="mineBarFill"></div></div>
+    <div id="targetHint"></div>
+
+    <div class="hud-top-left">
+      <div class="bar-wrap">
+        <span class="bar-label">❤️</span>
+        <div class="bar"><div id="hpFill" class="bar-fill hp"></div></div>
+        <span id="hpText" class="bar-text">100/100</span>
+      </div>
+      <div class="bar-wrap">
+        <span class="bar-label">🍗</span>
+        <div class="bar"><div id="hungerFill" class="bar-fill hunger"></div></div>
+        <span id="hungerText" class="bar-text">100</span>
+      </div>
+      <div class="bar-wrap">
+        <span class="bar-label">🎵</span>
+        <div class="bar"><div id="rhythmFill" class="bar-fill rhythm"></div></div>
+      </div>
+      <div id="coordsBadge" class="coords-badge">XYZ 0, 27, 0 · Pradera</div>
+      <div id="buffsRow" class="buffs-row"></div>
+    </div>
+
+    <div class="hud-top-center">
+      <div id="clockBadge">☀️ DÍA 1</div>
+      <div id="compassBadge" class="compass-badge">🧭 Pizzería: N 20m</div>
+    </div>
+
+    <div class="hud-top-right">
+      <div class="top-btn-row">
+        <div class="moonbux" id="moonBuxVal">M$ 0</div>
+        <span id="onlineBadge" class="online-badge hidden">👥 1</span>
+        <button class="hud-btn missions" id="btnMissions" onclick="game.toggleModal('missionsModal')" title="Misiones (M)">📜<span id="missionDot" class="mission-dot hidden"></span></button>
+        <button class="hud-btn shop" onclick="game.openShopModal()" title="Tienda BloxMart (B)">🛒</button>
+        <button class="hud-btn" onclick="game.toggleModal('craftModal')" title="Crafteo (C)">🛠️</button>
+        <button class="hud-btn music-btn" onclick="game.toggleModal('musicModal')" title="Radio MJ">🎵</button>
+        <button class="hud-btn menu-btn" onclick="game.toggleModal('quickMenuModal')" title="Más opciones y herramientas">☰</button>
+      </div>
+      <!-- Mini reproductor compacto -->
+      <div id="ytMiniDock" class="yt-mini-dock hidden">
+        <div class="yt-mini-bar">
+          <span id="ytNowPlaying">🎵 Billie Jean</span>
+          <div>
+            <button onclick="ytMusic.nextTrack()" title="Siguiente canción">⏭️</button>
+            <button onclick="ytMusic.stop()" title="Detener">⏹️</button>
+          </div>
+        </div>
+        <div id="ytDockFrame" class="yt-dock-frame"></div>
+      </div>
+    </div>
+
+    <div id="toastBanner" class="hidden"></div>
+    <div id="achBanner" class="ach-banner hidden"></div>
+    <div id="jumpscareFlash" class="hidden"></div>
+    <div id="nightVisionOverlay" class="night-vision-overlay hidden"></div>
+
+    <!-- Minimapa / Radar 3D en vivo -->
+    <div id="minimapWrap" class="minimap-wrap" title="Minimapa Radar (clic para ocultar/mostrar)" onclick="game.toggleMinimap()">
+      <canvas id="minimapCanvas" width="116" height="116"></canvas>
+      <span class="minimap-n">N</span>
+    </div>
+
+    <!-- Barra flotante de Auto Neón 3D -->
+    <div id="carBar" class="float-action-bar hidden">
+      <button class="mc-btn" style="background:linear-gradient(135deg,#06b6d4,#a855f7)" onclick="game.carTurbo()">🔥 TURBO</button>
+      <button class="mc-btn" style="background:linear-gradient(135deg,#f59e0b,#ef4444)" onclick="game.carHorn()">🎺 ¡Hee-Hee!</button>
+      <button class="mc-btn" style="background:#334155" onclick="game.toggleNeonCar()">🚪 Bajar</button>
+    </div>
+
+    <!-- Barra flotante Modo Animatrónico -->
+    <div id="morphBar" class="float-action-bar hidden">
+      <button class="mc-btn" style="background:linear-gradient(135deg,#dc2626,#7f1d1d)" onclick="game.animatronicJumpscare()">😱 ¡JUMPSCARE!</button>
+      <button class="mc-btn" style="background:#334155" onclick="game.exitAnimatronicMode()">👤 Volver a Normal</button>
+    </div>
+
+    <!-- Controles táctiles estilo Minecraft PE -->
+    <div id="joystickZone"><div id="joystickKnob"></div></div>
+
+    <div class="action-cluster">
+      <button class="act-btn small jmp" id="btnJump" title="Saltar">⬆️<small>Saltar</small></button>
+      <button class="act-btn small use" id="btnPlaceUse" title="Poner / Domar / Usar">🧱<small>Usar</small></button>
+      <button class="act-btn small mw" id="btnMoonwalk" title="Moonwalk">🌙<small>Moonwalk</small></button>
+      <button class="act-btn small hh" id="btnHeeHee" title="Hee-Hee">🎶<small>Hee-Hee</small></button>
+      <button class="act-btn small dn" id="btnDance" title="Bailar">🕺<small>Bailar</small></button>
+      <button class="act-btn main" id="btnActionMain" title="Romper / Atacar"><span id="actionMainIcon">⛏️</span></button>
+    </div>
+
+    <div class="hotbar-wrap">
+      <div id="selectedItemName">Pico de Madera</div>
+      <div class="xp-row">
+        <span id="xpLevel">Nv. 1</span>
+        <div class="xp-bar"><div id="xpFill"></div></div>
+      </div>
+      <div id="hotbar"></div>
+    </div>
+  </div>
+
+  <!-- MOCHILA / INVENTARIO -->
+  <div id="bagModal" class="game-modal hidden">
+    <div class="modal-box craft-box">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">🎒 Mochila (Inventario)</div>
+          <div class="modal-sub">Toca cualquier objeto para equiparlo en la ranura seleccionada de tu barra</div>
+        </div>
+        <button class="close-btn" onclick="game.closeModals()">✕</button>
+      </div>
+      <div id="bagGrid" class="bag-grid"></div>
+    </div>
+  </div>
+
+  <!-- MISIONES Y PREMIOS EXCLUSIVOS -->
+  <div id="missionsModal" class="game-modal hidden">
+    <div class="modal-box shop-box">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">📜 Misiones y Recompensas</div>
+          <div class="modal-sub">Completa retos para ganar MoonBux y objetos exclusivos que no están en la tienda</div>
+        </div>
+        <button class="close-btn" onclick="game.closeModals()">✕</button>
+      </div>
+      <div id="missionsGrid" class="missions-grid"></div>
+    </div>
+  </div>
+
+  <!-- MÚSICA DE MICHAEL JACKSON (SIN INTERNET + MP3 + YOUTUBE) -->
+  <div id="musicModal" class="game-modal hidden">
+    <div class="modal-box shop-box">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">🎵 Radio Michael Jackson</div>
+          <div class="modal-sub" id="ytStatusText">Funciona 100% sin internet · También puedes cargar tu propio MP3 o usar YouTube</div>
+        </div>
+        <button class="close-btn" onclick="game.closeModals()">✕</button>
+      </div>
+      <div class="yt-modal-body">
+        <div style="font-weight:900;font-size:13px;color:#0f172a">🎧 Mis Canciones Guardadas (sin internet)</div>
+        <div id="ytSavedList" class="yt-track-list"></div>
+        <div class="yt-custom-row">
+          <label class="shop-action-btn btn-equip" style="cursor:pointer;display:inline-flex;align-items:center">
+            📁 Agregar canciones (.mp3)
+            <input type="file" accept="audio/*" multiple style="display:none" onchange="ytMusic.addLocalFiles(this.files); this.value=''">
+          </label>
+          <input id="inpYtUrl" placeholder="O pega un enlace de YouTube (con internet)...">
+          <button class="shop-action-btn btn-buy" onclick="ytMusic.playCustom(document.getElementById('inpYtUrl').value)">▶ YT</button>
+        </div>
+        <div style="font-weight:900;font-size:13px;color:#0f172a;margin-top:4px">🎹 Pistas Integradas (Sin internet / YouTube)</div>
+        <div id="ytTrackList" class="yt-track-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MENÚ RÁPIDO / PAUSA Y HERRAMIENTAS -->
+  <div id="quickMenuModal" class="game-modal hidden">
+    <div class="modal-box quick-menu-box">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">☰ Menú de Juego</div>
+          <div class="modal-sub">Herramientas, cámara, clima y guardado <span id="syncBadge" class="sync-badge">💽</span></div>
+        </div>
+        <button class="close-btn" onclick="game.closeModals()">✕</button>
+      </div>
+      <div class="qm-grid">
+        <button class="qm-tile" onclick="game.toggleModal('bagModal')"><span>🎒</span><b>Mochila</b><small>Tecla I</small></button>
+        <button class="qm-tile" onclick="game.toggleModal('enchantModal')"><span>✨</span><b>Encantar</b><small>Usa tu XP</small></button>
+        <button class="qm-tile" onclick="game.startConcert(); game.closeModals()"><span>🎤</span><b>Concierto MJ</b><small>Oleadas x3 M$</small></button>
+        <button class="qm-tile" onclick="game.openRhythmGame()"><span>🎹</span><b>Modo Ritmo</b><small>Flechas y Combos</small></button>
+        <button class="qm-tile" onclick="game.toggleNeonCar(); game.closeModals()"><span>🚗</span><b>Auto Neón</b><small>M$ 250 / Turbo</small></button>
+        <button class="qm-tile" onclick="game.toggleJetpack(); game.closeModals()"><span>🚀</span><b>Jetpack / Alas</b><small>M$ 300 / Vuela</small></button>
+        <button class="qm-tile" onclick="game.launchFirework(); game.closeModals()"><span>🎆</span><b>Fuegos Artif.</b><small>Cohetes al cielo</small></button>
+        <button class="qm-tile" onclick="game.toggleModal('builderModal')"><span>🏠</span><b>Casa 1-Clic</b><small>Constructor Auto</small></button>
+        <button class="qm-tile" onclick="game.toggleModal('morphModal')"><span>🐻</span><b>Sé Animatrónico</b><small>Freddy / Foxy (R)</small></button>
+        <button class="qm-tile" onclick="game.goToObby(); game.closeModals()"><span>🏁</span><b>Parkour Obby</b><small>Premio M$ 400</small></button>
+        <button class="qm-tile" onclick="game.toggleModal('emoteModal')"><span>🕺</span><b>Emotes 3D</b><small>Smooth / Sentarse</small></button>
+        <button class="qm-tile accent" onclick="game.toggleModal('achievementsModal')"><span>🏆</span><b>Logros</b><small>Trofeos y M$</small></button>
+        <button class="qm-tile" onclick="game.toggleMinimap(); game.closeModals()"><span>🗺️</span><b>Minimapa</b><small>Radar en vivo</small></button>
+        <button class="qm-tile" onclick="game.toggleModal('luckyModal')"><span>🎰</span><b>Ruleta Suerte</b><small>Premios Roblox</small></button>
+        <button class="qm-tile" onclick="game.toggleMJAlly(); game.closeModals()"><span>🕺</span><b>MJ Aliado</b><small>M$ 220 / Aliado</small></button>
+        <button class="qm-tile" onclick="game.toggleSelfieMode(); game.closeModals()"><span>📸</span><b>Modo Selfie</b><small>Foto 3D frontal</small></button>
+        <button class="qm-tile" onclick="game.toggleModal('clanModal')"><span>🏷️</span><b>Mi Clan</b><small>Etiqueta [MJ]</small></button>
+        <button class="qm-tile danger" onclick="game.spawnMechaDragon(); game.closeModals()"><span>🐉</span><b>Mecha-Dragón</b><small>Jefe del Cielo</small></button>
+        <button class="qm-tile" onclick="game.toggleModal('fnafCamModal')"><span>📹</span><b>Cámaras FNAF</b><small>Tecla N</small></button>
+        <button class="qm-tile" onclick="game.toggleModal('chatModal')"><span>💬</span><b>Chat Online</b><small>Tecla T</small></button>
+        <button class="qm-tile" onclick="game.toggleCamera(); game.closeModals()"><span>📷</span><b>Cambiar Cámara</b><small>1ra / 3ra (V)</small></button>
+        <button class="qm-tile" id="btnCreative" onclick="game.toggleCreative(); game.closeModals()"><span>🕊️</span><b>Modo Creativo</b><small>Vuelo y TNT (G)</small></button>
+        <button class="qm-tile" id="btnWeather" onclick="game.cycleWeather(); game.closeModals()"><span>🌧️</span><b>Cambiar Clima</b><small>Sol / Lluvia / Tormenta</small></button>
+        <button class="qm-tile" id="btnQuality" onclick="game.cycleQuality(); game.closeModals()"><span>⚡</span><b>Calidad Gráfica</b><small>Bajo / Medio / Alto</small></button>
+        <button class="qm-tile" id="btnSound" onclick="const on=sound.toggle(); this.querySelector('span').textContent=on?'🔊':'🔇';"><span>🔊</span><b>Audio y Música</b><small>Activar / Silenciar</small></button>
+        <button class="qm-tile accent" onclick="game.saveGame(); game.closeModals()"><span>💾</span><b>Guardar Partida</b><small>Local + Servidor</small></button>
+        <button class="qm-tile danger" onclick="game.exitToMenu()"><span>🏠</span><b>Menú de Perfiles</b><small>Guardar y salir</small></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BARRA FLOTANTE DE MODO SELFIE / FOTO 3D -->
+  <div id="selfieBar" class="selfie-bar hidden">
+    <button class="mc-btn green" onclick="game.takeSelfiePhoto()">📸 Guardar Foto PNG</button>
+    <button class="mc-btn gray" onclick="game.toggleSelfieMode()">✕ Salir de Selfie</button>
+  </div>
+
+  <!-- RULETA DE LA SUERTE / CAJA MISTERIOSA ROBLOX -->
+  <div id="luckyModal" class="game-modal hidden">
+    <div class="modal-box shop-box" style="max-width:540px">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">🎰 Ruleta de la Suerte Blox</div>
+          <div class="modal-sub" id="luckySub">1 giro gratis cada día · Giros extra: M$ 100</div>
+        </div>
+        <button class="close-btn" onclick="game.closeModals()">✕</button>
+      </div>
+      <div class="lucky-body">
+        <div id="luckyDisplay" class="lucky-display">🎁 ¡Gira para ganar premios épicos!</div>
+        <button id="btnSpinLucky" class="mc-btn gold" onclick="game.spinLuckyBox()">🎰 ¡GIRAR RULETA!</button>
+        <div class="pview-sub" style="color:#475569">Premios: M$ 250 Jackpot · 5 Diamantes · MoonCar 3D · Armadura de Oro · Pack Pociones · 3 TNT Musicales</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SISTEMA DE CLANES / ETIQUETAS -->
+  <div id="clanModal" class="game-modal hidden">
+    <div class="modal-box shop-box" style="max-width:500px">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">🏷️ Sistema de Clanes</div>
+          <div class="modal-sub">Tu etiqueta aparece en el Chat Online y en la Clasificación</div>
+        </div>
+        <button class="close-btn" onclick="game.closeModals()">✕</button>
+      </div>
+      <div class="yt-modal-body">
+        <div class="title-buttons">
+          <button class="mc-btn" onclick="game.setClan('MJ')">[MJ]</button>
+          <button class="mc-btn red" onclick="game.setClan('FNAF')">[FNAF]</button>
+          <button class="mc-btn green" onclick="game.setClan('PRO')">[PRO]</button>
+          <button class="mc-btn gold" onclick="game.setClan('VIP')">[VIP]</button>
+          <button class="mc-btn gray" onclick="game.setClan('')">Sin Clan</button>
+        </div>
+        <div class="yt-custom-row">
+          <input id="inpClan" maxlength="6" placeholder="O escribe tu clan (ej: KING)...">
+          <button class="shop-action-btn btn-buy" onclick="game.setClan(document.getElementById('inpClan').value)">Guardar Clan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MESA DE ENCANTAMIENTOS -->
+  <div id="enchantModal" class="game-modal hidden">
+    <div class="modal-box shop-box" style="max-width:660px">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">✨ Mesa de Encantamientos</div>
+          <div class="modal-sub">Gasta tus niveles de XP estilo Minecraft · Nivel actual: <b id="enchantLvl">1</b></div>
+        </div>
+        <button class="close-btn" onclick="game.closeModals()">✕</button>
+      </div>
+      <div id="enchantGrid" class="missions-grid"></div>
+    </div>
+  </div>
+
+  <!-- INTERCAMBIO CON ALDEANO -->
+  <div id="tradeModal" class="game-modal hidden">
+    <div class="modal-box shop-box" style="max-width:660px">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">🧑‍🌾 Aldeano Comerciante</div>
+          <div class="modal-sub">Intercambia tus minerales y recursos por objetos raros y MoonBux</div>
+        </div>
+        <button class="close-btn" onclick="game.closeModals()">✕</button>
+      </div>
+      <div id="tradeGrid" class="missions-grid"></div>
+    </div>
+  </div>
+
+  <!-- CHAT MULTIJUGADOR ONLINE -->
+  <div id="chatModal" class="game-modal hidden">
+    <div class="modal-box shop-box" style="max-width:540px">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">💬 Chat Multijugador Online</div>
+          <div class="modal-sub" id="mpChatSub">Conéctate al mismo servidor (Wi-Fi o túnel online) para jugar juntos en 3D</div>
+        </div>
+        <button class="close-btn" onclick="game.closeModals()">✕</button>
+      </div>
+      <div class="yt-modal-body">
+        <div id="mpChatLog" class="mp-chat-log">Sin mensajes todavía.</div>
+        <div class="yt-custom-row">
+          <input id="inpChatMsg" maxlength="120" placeholder="Escribe un mensaje..." onkeydown="if(event.key==='Enter') game.sendChat()">
+          <button class="shop-action-btn btn-buy" onclick="game.sendChat()">Enviar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MONITOR DE CÁMARAS DE SEGURIDAD FNAF -->
+  <div id="fnafCamModal" class="game-modal hidden">
+    <div class="modal-box fnaf-cam-box">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title" style="color:#4ade80">📹 MONITOR FAZBEAR SECURITY</div>
+          <div class="modal-sub" id="fnafCamStatus" style="color:#86efac">Rastreo en vivo de animatrónicos</div>
+        </div>
+        <button class="close-btn" onclick="game.closeModals()">✕</button>
+      </div>
+      <div class="fnaf-cam-body">
+        <canvas id="fnafCamCanvas" width="460" height="240"></canvas>
+        <div class="fnaf-cam-controls">
+          <button class="mc-btn green" onclick="game.toggleOfficeDoors()">🚪 Abrir / Cerrar Puertas de la Oficina</button>
+          <div id="fnafCamList" class="fnaf-cam-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TIENDA ESTILO ROBLOX -->
+  <div id="shopModal" class="game-modal hidden">
+    <div class="modal-box shop-box">
+      <div class="modal-head">
+        <div style="display:flex;align-items:center;gap:12px">
+          <canvas id="shopPreviewCanvas" width="60" height="72" title="Probador de Avatar"></canvas>
+          <div>
+            <div class="modal-title">🛒 BloxMart</div>
+            <div class="modal-sub">Probador de avatar en vivo · Saldo: <b id="shopMoonBux">M$ 0</b></div>
+          </div>
+        </div>
+        <button class="close-btn" onclick="game.closeModals()">✕</button>
+      </div>
+      <div class="shop-tabs">
+        <button class="shop-tab-btn" data-tab="skins" onclick="game.openShopModal('skins')">👕 Skins</button>
+        <button class="shop-tab-btn" data-tab="accessories" onclick="game.openShopModal('accessories')">🎩 Accesorios</button>
+        <button class="shop-tab-btn" data-tab="powers" onclick="game.openShopModal('powers')">⚡ Armas y Bailes</button>
+        <button class="shop-tab-btn" data-tab="pets" onclick="game.openShopModal('pets')">🐵 Mascotas y Packs</button>
+      </div>
+      <div id="shopGrid" class="shop-grid"></div>
+    </div>
+  </div>
+
+  <!-- CRAFTEO ESTILO MINECRAFT -->
+  <div id="craftModal" class="game-modal hidden">
+    <div class="modal-box craft-box">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">🛠️ Mesa de Crafteo</div>
+          <div class="modal-sub">Usa los materiales que minas en el mundo abierto</div>
+        </div>
+        <button class="close-btn" onclick="game.closeModals()">✕</button>
+      </div>
+      <div id="craftGrid" class="craft-grid"></div>
+    </div>
+  </div>
+
+  <!-- CONSTRUCTOR INSTANTÁNEO 1-CLIC -->
+  <div id="builderModal" class="game-modal hidden">
+    <div class="modal-box quick-menu-box">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">🏠 Constructor Instantáneo 3D</div>
+          <div class="modal-sub">Construye una estructura completa de bloques reales frente a ti con 1 clic</div>
+        </div>
+        <button class="close-btn" onclick="game.closeModals()">✕</button>
+      </div>
+      <div class="qm-grid" style="grid-template-columns:repeat(auto-fit,minmax(160px,1fr))">
+        <button class="qm-tile" onclick="game.buildInstantHouse('cabin')"><span>🏡</span><b>Cabaña Moderna</b><small>M$ 120 · Madera y cama</small></button>
+        <button class="qm-tile accent" onclick="game.buildInstantHouse('mansion')"><span>🏰</span><b>Mansión Neón</b><small>M$ 380 · Oro y pista MJ</small></button>
+        <button class="qm-tile danger" onclick="game.buildInstantHouse('pizzeria')"><span>🍕</span><b>Mini-Pizzería</b><small>M$ 220 · Refugio FNAF</small></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODO SÉ EL ANIMATRÓNICO -->
+  <div id="morphModal" class="game-modal hidden">
+    <div class="modal-box quick-menu-box">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">🐻 Modo "Sé el Animatrónico"</div>
+          <div class="modal-sub">Elige tu animatrónico: activa visión nocturna roja y habilidad ¡Jumpscare!</div>
+        </div>
+        <button class="close-btn" onclick="game.closeModals()">✕</button>
+      </div>
+      <div class="qm-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+        <button class="qm-tile danger" onclick="game.activateAnimatronicMode('freddy')"><span>🐻</span><b>Freddy Fazbear</b><small>+60% Daño · Tanque</small></button>
+        <button class="qm-tile danger" onclick="game.activateAnimatronicMode('foxy')"><span>🦊</span><b>Foxy el Pirata</b><small>+65% Velocidad · Veloz</small></button>
+        <button class="qm-tile accent" onclick="game.activateAnimatronicMode('golden')"><span>⭐</span><b>Golden Freddy</b><small>Daño x2 · Aura Dorada</small></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MINIJUEGO DE BAILE / RITMO MJ -->
+  <div id="rhythmModal" class="game-modal hidden">
+    <div class="modal-box" style="max-width:460px;width:94vw">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">🎹 Modo Baile & Ritmo MJ</div>
+          <div class="modal-sub">Toca las flechas (o teclas ⬅️⬇️⬆️➡️) justo en la zona neón</div>
+        </div>
+        <button class="close-btn" onclick="game.closeRhythmGame()">✕</button>
+      </div>
+      <div class="rhythm-body">
+        <div class="rhythm-stats">
+          <span id="rhyScore">Puntos: 0</span>
+          <span id="rhyCombo">Combo: x0</span>
+          <span id="rhyTime">⏱️ 25s</span>
+        </div>
+        <canvas id="rhythmCanvas" width="360" height="300"></canvas>
+        <div class="rhythm-lanes">
+          <button class="rhy-btn lane-0" onpointerdown="game.hitRhythmLane(0)">⬅️</button>
+          <button class="rhy-btn lane-1" onpointerdown="game.hitRhythmLane(1)">⬇️</button>
+          <button class="rhy-btn lane-2" onpointerdown="game.hitRhythmLane(2)">⬆️</button>
+          <button class="rhy-btn lane-3" onpointerdown="game.hitRhythmLane(3)">➡️</button>
+        </div>
+        <button class="mc-btn green" id="btnStartRhythm" onclick="game.startRhythmRound()">🎵 ¡Empezar Ronda (25s)!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- EMOTES 3D (SMOOTH CRIMINAL, THRILLER, SENTARSE, SALUDO) -->
+  <div id="emoteModal" class="game-modal hidden">
+    <div class="modal-box quick-menu-box">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">🕺 Emotes y Poses 3D</div>
+          <div class="modal-sub">Activa bailes icónicos o siéntate en cualquier bloque (cambia a 3ra persona)</div>
+        </div>
+        <button class="close-btn" onclick="game.closeModals()">✕</button>
+      </div>
+      <div class="qm-grid" style="grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
+        <button class="qm-tile accent" onclick="game.setEmote('smooth')"><span>🕴️</span><b>Smooth Criminal</b><small>Inclinación 45°</small></button>
+        <button class="qm-tile danger" onclick="game.setEmote('thriller')"><span>🧟</span><b>Baile Thriller</b><small>Zombi ochentero</small></button>
+        <button class="qm-tile" onclick="game.setEmote('sit')"><span>🪑</span><b>Sentarse</b><small>En cualquier bloque</small></button>
+        <button class="qm-tile" onclick="game.setEmote('wave')"><span>👋</span><b>Saludo / Victoria</b><small>Saluda en 3D</small></button>
+        <button class="qm-tile" onclick="game.setEmote(null)"><span>🚶</span><b>De pie (Normal)</b><small>Quitar emote</small></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOGROS Y TROFEOS -->
+  <div id="achievementsModal" class="game-modal hidden">
+    <div class="modal-box shop-box">
+      <div class="modal-head">
+        <div>
+          <div class="modal-title">🏆 Logros y Trofeos</div>
+          <div class="modal-sub" id="achProgressSub">Desbloquea medallas doradas y gana MoonBux extra</div>
+        </div>
+        <button class="close-btn" onclick="game.closeModals()">✕</button>
+      </div>
+      <div id="achGrid" class="missions-grid"></div>
+    </div>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/youtube_music.js"></script>
+  <script src="js/catalog.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js3d/noise.js"></script>
+  <script src="js3d/blocks.js"></script>
+  <script src="js3d/world3d.js"></script>
+  <script src="js3d/renderer3d.js"></script>
+  <script src="js3d/mobs3d.js"></script>
+  <script src="js3d/game3d.js"></script>
+  <script src="js/profiles.js"></script>
+</body>
+</html>

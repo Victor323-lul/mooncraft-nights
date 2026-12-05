@@ -1,0 +1,7 @@
+Copia aquí tus archivos de música (.mp3, .ogg, .wav, .m4a).
+Al abrir el juego desde el servidor (INICIAR_SERVIDOR.sh / .bat),
+aparecerán automáticamente en 🎵 Radio MJ -> "Mis Canciones Guardadas" sin internet.
+
+En el APK del celular (o en cualquier navegador), también puedes tocar
+"📁 Agregar canciones (.mp3)" dentro de 🎵 Radio MJ y se quedarán guardadas
+permanentemente dentro de la app sin necesidad de internet.
