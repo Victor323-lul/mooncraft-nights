@@ -264,13 +264,14 @@
       await this.del('music', id);
     }
 
-    // ---------- SERVIDOR (SQLite) ----------
+    // ---------- SERVIDOR (SQLite / Render Online) ----------
     getServerUrl() {
       const saved = localStorage.getItem('mooncraft_server');
       if (saved !== null) return saved;
       // Si el juego se abrió desde el propio servidor, usarlo automáticamente
       if (location.protocol === 'http:' || location.protocol === 'https:') return location.origin;
-      return '';
+      // En el APK / USB: conectar por defecto al servidor oficial en Render!
+      return 'https://mooncraft-nights.onrender.com';
     }
 
     setServerUrl(url) {
@@ -303,7 +304,7 @@
 
     async ping() {
       try {
-        await this.api('/api/ping', null, 2500);
+        await this.api('/api/ping', null, 6000);
         this.serverStatus = 'ok';
       } catch (e) {
         this.serverStatus = this.getServerUrl() ? 'error' : 'off';
