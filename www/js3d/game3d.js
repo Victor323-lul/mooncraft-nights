@@ -166,6 +166,8 @@
       // v12.0: Emotes 3D, Logros/Trofeos y Minimapa Radar en vivo
       this.achievements = new Set();
       this.minimapVisible = true;
+      // Modo Solitario vs Multijugador Online
+      this.multiplayerEnabled = localStorage.getItem('mooncraft_mp_mode') !== 'solo';
 
       // Cámara en Tercera Persona por defecto (tecla V o botón 📷 cambia a Primera Persona)
       this.thirdPerson = true;
@@ -178,6 +180,7 @@
       this.lookTouch = { active: false, id: null, lx: 0, ly: 0 };
 
       this.bindInputs();
+      this.updatePlayModeUI();
     }
 
     stat(key, amount = 1) {
@@ -1424,12 +1427,41 @@
       this.toast('💥 ¡BOOM! ¡TNT Musical detonada!');
     }
 
+    setPlayMode(mode) {
+      this.multiplayerEnabled = (mode === 'multi');
+      localStorage.setItem('mooncraft_mp_mode', this.multiplayerEnabled ? 'multi' : 'solo');
+      if (!this.multiplayerEnabled) {
+        this.remotePlayers = [];
+        this.mpOutEdits = [];
+        const ob = document.getElementById('onlineBadge');
+        if (ob) ob.classList.add('hidden');
+      }
+      this.updatePlayModeUI();
+      if (this.running) {
+        this.toast(this.multiplayerEnabled ? '🌐 Modo MULTIJUGADOR ONLINE activado' : '👤 Modo SOLITARIO activado (mundo privado)');
+      }
+    }
+
+    updatePlayModeUI() {
+      const bSolo = document.getElementById('btnModeSolo');
+      const bMulti = document.getElementById('btnModeMulti');
+      if (bSolo) bSolo.classList.toggle('active', !this.multiplayerEnabled);
+      if (bMulti) bMulti.classList.toggle('active', this.multiplayerEnabled);
+      const qm = document.getElementById('btnToggleMp');
+      if (qm) {
+        qm.innerHTML = this.multiplayerEnabled
+          ? '<span>🌐</span><b>Multijugador</b><small>Activo (clic: Solitario)</small>'
+          : '<span>👤</span><b>Solitario</b><small>Privado (clic: Online)</small>';
+      }
+    }
+
     async sendChat() {
       const inp = document.getElementById('inpChatMsg');
       if (!inp) return;
       const text = inp.value.trim();
       if (!text) return;
       inp.value = '';
+      if (!this.multiplayerEnabled) return this.toast('👤 Estás en modo Solitario. Cambia a 🌐 Multijugador para chatear online');
       if (!profileDB.getServerUrl()) return this.toast('⚠️ Configura un servidor en ⚙️ para usar el chat online');
       try {
         const res = await profileDB.api('/api/mp/chat', {
@@ -1449,7 +1481,7 @@
     }
 
     pollMultiplayer() {
-      if (!profileDB.getServerUrl() || !this.profile) return;
+      if (!this.multiplayerEnabled || !profileDB.getServerUrl() || !this.profile) return;
       const editsToSend = this.mpOutEdits.splice(0, 20);
       profileDB.api('/api/mp/state', {
         id: this.profile.id,

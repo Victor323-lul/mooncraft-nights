@@ -99,6 +99,10 @@
           </div>
         </div>
         <div id="menuStats" class="menu-stats"></div>
+        <div class="play-mode-switch" role="group" aria-label="Modo de juego">
+          <button type="button" class="mode-opt" id="btnModeSolo" onclick="game.setPlayMode('solo')">👤 Solitario<small>Mundo privado / Offline</small></button>
+          <button type="button" class="mode-opt active" id="btnModeMulti" onclick="game.setPlayMode('multi')">🌐 Multijugador<small>Amigos Online 3D + Chat</small></button>
+        </div>
         <div class="title-buttons">
           <button class="mc-btn green" id="btnMenuContinue">💾 Continuar</button>
           <button class="mc-btn" id="btnMenuNew">▶ Nuevo mundo</button>
@@ -327,6 +331,7 @@
         <button class="qm-tile" onclick="game.toggleModal('clanModal')"><span>🏷️</span><b>Mi Clan</b><small>Etiqueta [MJ]</small></button>
         <button class="qm-tile danger" onclick="game.spawnMechaDragon(); game.closeModals()"><span>🐉</span><b>Mecha-Dragón</b><small>Jefe del Cielo</small></button>
         <button class="qm-tile" onclick="game.toggleModal('fnafCamModal')"><span>📹</span><b>Cámaras FNAF</b><small>Tecla N</small></button>
+        <button class="qm-tile" id="btnToggleMp" onclick="game.setPlayMode(game.multiplayerEnabled ? 'solo' : 'multi'); game.closeModals()"><span>🌐</span><b>Multijugador</b><small>Activo (clic: Solitario)</small></button>
         <button class="qm-tile" onclick="game.toggleModal('chatModal')"><span>💬</span><b>Chat Online</b><small>Tecla T</small></button>
         <button class="qm-tile" onclick="game.toggleCamera(); game.closeModals()"><span>📷</span><b>Cambiar Cámara</b><small>1ra / 3ra (V)</small></button>
         <button class="qm-tile" id="btnCreative" onclick="game.toggleCreative(); game.closeModals()"><span>🕊️</span><b>Modo Creativo</b><small>Vuelo y TNT (G)</small></button>
