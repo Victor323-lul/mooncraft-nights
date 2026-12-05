@@ -187,6 +187,9 @@
       this.applyControlsLayout();
       this.bindControlsEditorDrag();
       this.dmgTexts = [];
+      this.fishing = null;
+      this.crops = [];
+      this.nightmareMode = false;
       this.opts = this.loadOpts();
       this.applyOpts();
     }
@@ -2126,7 +2129,8 @@
             this.toast('🐉🏆 ¡DERROTASTE A MECHA-FREDDY DRAGÓN! +M$ 600 + 800 XP + Armadura de Diamante');
           }
         }
-        this.addMoonBux(e.bounty);
+        const nmMult = this.nightmareMode ? 3 : 1;
+        this.addMoonBux(e.bounty * nmMult);
         this.addItem('bone', 1); // Los animatrónicos sueltan huesos de endoesqueleto para domar lobos!
         if (Math.random() < 0.35) this.addItem('pizza_slice', 1);
       }
@@ -2352,6 +2356,46 @@
         for (const d of this.dmgTexts) { d.y += 1.4 * dt; d.life -= dt; }
         this.dmgTexts = this.dmgTexts.filter(d => d.life > 0);
       }
+      // Pesca en tiempo real
+      if (this.fishing) {
+        const f = this.fishing;
+        if (!f.biting) {
+          f.timer -= dt;
+          if (f.timer <= 0) {
+            f.biting = true;
+            f.biteWindow = 3.2;
+            sound.sfxCoin();
+            this.spawnParticles(f.x, f.y, f.z, [0.5, 0.95, 1.0], 16);
+            const btn = document.getElementById('btnReelFish');
+            if (btn) { btn.textContent = '🎣 ¡PICA! ¡JALAR AHORA!'; btn.style.background = 'linear-gradient(135deg,#22c55e,#15803d)'; }
+          }
+        } else {
+          f.biteWindow -= dt;
+          if (Math.random() < 0.4) this.spawnParticles(f.x, f.y, f.z, [0.7, 0.95, 1.0], 1);
+          if (f.biteWindow <= 0) {
+            f.biting = false;
+            f.timer = 2.0 + Math.random() * 2.0;
+            const btn = document.getElementById('btnReelFish');
+            if (btn) { btn.textContent = '🎣 Se escapó... esperando...'; btn.style.background = 'linear-gradient(135deg,#0ea5e9,#2563eb)'; }
+          }
+        }
+      }
+      // Crecimiento de cultivos en tiempo real (2x más rápido con lluvia!)
+      if (this.crops && this.crops.length) {
+        const growRate = (this.weather === 'rain' || this.weather === 'storm') ? 2.0 : 1.0;
+        for (const c of this.crops) {
+          if (c.stage < 3) {
+            c.timer += dt * growRate;
+            if (c.timer >= 14) {
+              c.timer = 0;
+              c.stage++;
+              if (c.stage === 3) this.spawnParticles(c.x + 0.5, c.y + 0.6, c.z + 0.5, [1.0, 0.9, 0.25], 10);
+            }
+          }
+        }
+      }
+      // En Modo Pesadilla mantener la noche eterna
+      if (this.nightmareMode && !this.isNight) this.isNight = true;
       this.updatePlayerPhysics(dt, st);
 
       // Raycast a bloques y entidades
@@ -3137,6 +3181,21 @@
         for (const fw of this.fireworks) {
           r.addBox(fw.x, fw.y, fw.z, 0.18, 0.55, 0.18, fw.color, 0, 1, true, 1);
         }
+        // Anzuelo 3D flotando en el agua durante la pesca
+        if (this.fishing) {
+          const f = this.fishing;
+          const bob = f.biting ? Math.sin(this.time * 28) * 0.14 - 0.08 : Math.sin(this.time * 4) * 0.04;
+          r.addBox(f.x, f.y + bob, f.z, 0.18, 0.18, 0.18, [0.95, 0.18, 0.18], 0, 1, true, 1);
+          r.addBox(f.x, f.y + bob + 0.12, f.z, 0.12, 0.10, 0.12, [0.98, 0.98, 0.98], 0, 1, true, 1);
+        }
+        // Cultivos 3D creciendo en tiempo real (brote verde -> trigo dorado brillante)
+        for (const c of (this.crops || [])) {
+          const h = 0.22 + c.stage * 0.22;
+          const col = c.stage === 3 ? [0.98, 0.84, 0.22] : (c.stage === 2 ? [0.55, 0.82, 0.22] : [0.22, 0.78, 0.28]);
+          r.addBox(c.x + 0.35, c.y + h * 0.5, c.z + 0.35, 0.18, h, 0.18, col, 0, 1, c.stage === 3, sLight);
+          r.addBox(c.x + 0.65, c.y + h * 0.5, c.z + 0.65, 0.18, h, 0.18, col, 0, 1, c.stage === 3, sLight);
+          r.addBox(c.x + 0.50, c.y + h * 0.5, c.z + 0.50, 0.22, h * 1.05, 0.22, col, 0.4, 1, c.stage === 3, sLight);
+        }
         // Otros jugadores online en tiempo real en 3D (con vehículos y emotes)!
         if (window.drawPlayer3D) {
           for (const rp of this.remotePlayers) {
@@ -3172,6 +3231,118 @@
       });
       this.renderMinimap();
       this.renderOverlay2D();
+    }
+
+    // ---- PESCA REALISTA, GRANJA/CULTIVOS Y MODO PESADILLA FNAF ----
+    castFishingRod() {
+      if (this.fishing) return this.reelFishingRod();
+      const [dx, , dz] = this.getLookDir();
+      let wx = null, wy = null, wz = null;
+      for (let d = 1.5; d <= 9.5; d += 0.6) {
+        const tx = this.player.x + dx * d, tz = this.player.z + dz * d;
+        for (let y = Math.floor(this.player.y + 1); y >= Math.floor(this.player.y - 5); y--) {
+          if (this.world.isWater(tx, y, tz)) { wx = tx; wy = y + 0.92; wz = tz; break; }
+        }
+        if (wx !== null) break;
+      }
+      if (wx === null) {
+        return this.toast('🎣 Acércate a un río o lago y mira hacia el agua para lanzar la caña');
+      }
+      this.fishing = { x: wx, y: wy, z: wz, timer: 2.0 + Math.random() * 2.5, biting: false, biteWindow: 0 };
+      const bar = document.getElementById('fishBar');
+      const btn = document.getElementById('btnReelFish');
+      if (bar) bar.classList.remove('hidden');
+      if (btn) { btn.textContent = '🎣 Esperando picada...'; btn.style.background = 'linear-gradient(135deg,#0ea5e9,#2563eb)'; }
+      sound.sfxPlace();
+      this.spawnParticles(wx, wy, wz, [0.4, 0.85, 1.0], 14);
+      this.toast('🎣 ¡Caña lanzada! Espera a que pique y toca ¡JALAR!');
+    }
+
+    reelFishingRod() {
+      if (!this.fishing) return;
+      const f = this.fishing;
+      this.cancelFishing();
+      if (!f.biting) return this.toast('💨 Jalaste muy pronto... ¡espera a que el anzuelo salpique!');
+      const r = Math.random();
+      let msg = '';
+      if (r < 0.42) {
+        this.addItem('fish', 2); this.addXP(20);
+        msg = '🐟 ¡Atrapaste 2 Pescados Frescos! (+20 XP)';
+      } else if (r < 0.70) {
+        const bux = 35 + Math.floor(Math.random() * 45);
+        this.addMoonBux(bux); this.addXP(25);
+        msg = `💰 ¡Cofre Hundido pescado! +M$ ${bux}`;
+      } else if (r < 0.88) {
+        this.addItem('gold', 2); this.addXP(30);
+        msg = '🪙 ¡Pescaste 2 Pepitas de Oro del lago!';
+      } else {
+        this.addItem('diamond', 1); this.addXP(45);
+        msg = '💎 ¡TESORO RARO! ¡Pescaste un Diamante Puro!';
+      }
+      sound.sfxBuy();
+      this.spawnParticles(f.x, f.y + 0.3, f.z, [1.0, 0.9, 0.25], 20);
+      this.toast(msg);
+    }
+
+    cancelFishing() {
+      this.fishing = null;
+      const bar = document.getElementById('fishBar');
+      if (bar) bar.classList.add('hidden');
+    }
+
+    farmAction() {
+      // 1. Cosechar cultivos maduros (etapa 3) cercanos
+      let harvested = 0;
+      for (const c of this.crops) {
+        if (c.stage >= 3 && Math.hypot(c.x - this.player.x, c.z - this.player.z) < 5.5) {
+          c.stage = 0;
+          c.timer = 0;
+          harvested++;
+          this.spawnParticles(c.x + 0.5, c.y + 0.6, c.z + 0.5, [1.0, 0.88, 0.2], 12);
+        }
+      }
+      if (harvested > 0) {
+        this.addItem('apple', harvested * 2);
+        this.addMoonBux(harvested * 18);
+        this.addXP(harvested * 15);
+        this.addMissionProgress('farm', harvested);
+        sound.sfxBuy();
+        return this.toast(`🌾 ¡Cosechaste ${harvested} cultivo(s) maduros! +${harvested * 2} Manzanas +M$ ${harvested * 18}`);
+      }
+      // 2. Plantar nuevo cultivo frente al jugador sobre pasto o tierra
+      const [dx, , dz] = this.getLookDir();
+      const bx = Math.floor(this.player.x + dx * 2.2);
+      const bz = Math.floor(this.player.z + dz * 2.2);
+      const by = Math.floor(this.player.y) - 1;
+      const ground = this.world.getBlock(bx, by, bz);
+      if (ground !== B.GRASS && ground !== B.DIRT && ground !== B.SNOW_GRASS) {
+        return this.toast('🌾 Párate frente a pasto o tierra para plantar tu cultivo');
+      }
+      if (this.crops.some(c => c.x === bx && c.y === by + 1 && c.z === bz)) {
+        return this.toast('🌱 Ya hay un cultivo creciendo aquí — espera a que se ponga dorado');
+      }
+      this.crops.push({ x: bx, y: by + 1, z: bz, stage: 0, timer: 0 });
+      sound.sfxPlace();
+      this.spawnParticles(bx + 0.5, by + 1.2, bz + 0.5, [0.3, 0.9, 0.3], 10);
+      this.toast('🌱 ¡Semilla plantada! Crecerá en tiempo real hasta volverse trigo dorado');
+    }
+
+    toggleNightmareMode() {
+      this.nightmareMode = !this.nightmareMode;
+      const btn = document.getElementById('btnNightmare');
+      if (this.nightmareMode) {
+        this.isNight = true;
+        this.cycleTimer = 0;
+        sound.sfxThunder();
+        sound.sfxAnimatronicLaugh();
+        if (btn) btn.innerHTML = '<span>💀</span><b>Pesadilla: ON</b><small>x3 MoonBux (clic: Off)</small>';
+        this.toast('💀 ¡MODO PESADILLA FNAF ACTIVADO! Noche intensa + Animatrónicos rápidos + x3 MoonBux');
+      } else {
+        this.isNight = false;
+        this.cycleTimer = 0;
+        if (btn) btn.innerHTML = '<span>💀</span><b>Modo Pesadilla</b><small>FNAF x3 MoonBux</small>';
+        this.toast('☀️ Modo Pesadilla desactivado — Volviste al ciclo normal');
+      }
     }
 
     // ---- AJUSTES (VOLUMEN, SENSIBILIDAD, CONTROLES PC), OVERLAY 3D Y MAPA GRANDE ----
@@ -3415,7 +3586,7 @@
         clockEl.classList.remove('night-mode');
       } else {
         const h = Math.min(5, Math.floor((this.cycleTimer / this.nightDuration) * 6));
-        clockEl.textContent = `🌙 NOCHE ${this.dayCount} • ${h === 0 ? '12' : h}:00 AM`;
+        clockEl.textContent = this.nightmareMode ? `💀 PESADILLA x3 M$` : `🌙 NOCHE ${this.dayCount} • ${h === 0 ? '12' : h}:00 AM`;
         clockEl.classList.add('night-mode');
       }
 

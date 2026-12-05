@@ -225,6 +225,12 @@
       <button class="mc-btn" style="background:#334155" onclick="game.exitAnimatronicMode()">👤 Volver a Normal</button>
     </div>
 
+    <!-- Barra flotante de Pesca -->
+    <div id="fishBar" class="float-action-bar hidden">
+      <button class="mc-btn" id="btnReelFish" style="background:linear-gradient(135deg,#0ea5e9,#2563eb)" onclick="game.reelFishingRod()">🎣 Esperando picada...</button>
+      <button class="mc-btn" style="background:#334155" onclick="game.cancelFishing()">✕ Cancelar</button>
+    </div>
+
     <!-- Barra del Editor de Controles Táctiles -->
     <div id="ctrlEditBar" class="ctrl-edit-bar hidden">
       <span>✋ Arrastra los botones y joysticks</span>
@@ -336,6 +342,9 @@
         <button class="qm-tile" onclick="game.toggleModal('builderModal')"><span>🏠</span><b>Casa 1-Clic</b><small>Constructor Auto</small></button>
         <button class="qm-tile" onclick="game.toggleModal('morphModal')"><span>🐻</span><b>Sé Animatrónico</b><small>Freddy / Foxy (R)</small></button>
         <button class="qm-tile" onclick="game.goToObby(); game.closeModals()"><span>🏁</span><b>Parkour Obby</b><small>Premio M$ 400</small></button>
+        <button class="qm-tile" onclick="game.castFishingRod(); game.closeModals()"><span>🎣</span><b>Pescar</b><small>Peces y tesoros</small></button>
+        <button class="qm-tile" onclick="game.farmAction(); game.closeModals()"><span>🌾</span><b>Granja / Cultivo</b><small>Plantar y cosechar</small></button>
+        <button class="qm-tile danger" id="btnNightmare" onclick="game.toggleNightmareMode(); game.closeModals()"><span>💀</span><b>Modo Pesadilla</b><small>FNAF x3 MoonBux</small></button>
         <button class="qm-tile" onclick="game.toggleModal('emoteModal')"><span>🕺</span><b>Emotes 3D</b><small>Smooth / Sentarse</small></button>
         <button class="qm-tile accent" onclick="game.toggleModal('achievementsModal')"><span>🏆</span><b>Logros</b><small>Trofeos y M$</small></button>
         <button class="qm-tile" onclick="game.toggleMinimap(); game.closeModals()"><span>🗺️</span><b>Minimapa</b><small>Radar en vivo</small></button>
